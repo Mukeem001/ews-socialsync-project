@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "SocialSync",
+    "slug": "socialsync",
+    "scheme": "socialsync",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.socialsync.mobile"
+    },
+    "android": {
+      "package": "com.socialsync.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#6045EF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SocialSync needs photo library access so you can create posts.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-router",
+      "expo-secure-store",
+      "expo-video",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#6547F5",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#19172A",
+            "image": "./assets/splash-icon.png"
+          }
+        }
+      ]
+    ]
+  }
+}
