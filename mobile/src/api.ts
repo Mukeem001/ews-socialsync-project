@@ -1,17 +1,15 @@
 import * as SecureStore from "expo-secure-store";
 
-const backendBaseUrl = process.env.EXPO_PUBLIC_BACKEND_URL?.replace(/\/+$/, "");
+const backendBaseUrl = (
+  process.env.EXPO_PUBLIC_BACKEND_URL ??
+  "https://socialsync-backend-lza0.onrender.com"
+).replace(/\/+$/, "");
 const webApiBaseUrl = process.env.EXPO_PUBLIC_WEB_API_URL?.replace(/\/+$/, "");
 
 export const authStorageKey = "socialsync-mobile-authenticated";
 export const profileStorageKey = "socialsync-mobile-profile";
 
 export function getBackendUrl(path: string) {
-  if (!backendBaseUrl) {
-    throw new Error(
-      "Set EXPO_PUBLIC_BACKEND_URL in mobile/.env before connecting to SocialSync.",
-    );
-  }
   return `${backendBaseUrl}${path}`;
 }
 

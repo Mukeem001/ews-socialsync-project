@@ -40,7 +40,8 @@ interface FacebookPageOption {
 type LoadState = "loading" | "loaded" | "unauthenticated" | "error";
 
 const backendUrl =
-  process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000";
+  process.env.NEXT_PUBLIC_BACKEND_URL ??
+  "https://socialsync-backend-lza0.onrender.com";
 
 const platforms: readonly {
   name: SocialPlatform;

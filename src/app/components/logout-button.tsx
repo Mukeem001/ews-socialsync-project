@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { LoaderCircle, LogOut } from "lucide-react";
 
 const backendUrl =
-  process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000";
+  process.env.NEXT_PUBLIC_BACKEND_URL ??
+  "https://socialsync-backend-lza0.onrender.com";
 
 export default function LogoutButton() {
   const router = useRouter();

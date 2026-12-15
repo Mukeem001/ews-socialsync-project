@@ -63,7 +63,8 @@ interface DeleteResponse {
 }
 
 const backendUrl =
-  process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000";
+  process.env.NEXT_PUBLIC_BACKEND_URL ??
+  "https://socialsync-backend-lza0.onrender.com";
 
 const statusFilters: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "All posts" },
