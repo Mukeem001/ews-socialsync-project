@@ -49,9 +49,17 @@ export interface PostItem {
   status: PostStatus;
   createdAt: string;
   scheduledAt: string | null;
+  publishResults: {
+    platform: Platform;
+    status: "published" | "failed";
+    error?: string;
+  }[];
   platformContent: {
     platform: Platform;
     caption: string;
+    format?: string;
     mediaUrl?: string;
+    mediaType?: "image" | "video";
+    coverImageUrl?: string;
   }[];
 }

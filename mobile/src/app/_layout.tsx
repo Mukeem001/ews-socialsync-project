@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 SplashScreen.preventAutoHideAsync();
-SplashScreen.setOptions({ duration: 650, fade: true });
+SplashScreen.setOptions({ duration: 850, fade: true });
 
 export default function RootLayout() {
   const onLayoutRootView = useCallback(() => {

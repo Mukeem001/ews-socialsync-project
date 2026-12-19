@@ -1,66 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SocialSync
 
-## Getting Started
+SocialSync is a monorepo containing the web app, the Expo mobile app, and the
+Node.js API backend:
 
-First, run the development server:
+- `/` — Next.js web app
+- `mobile/` — Expo app for Android and iOS
+- `backend/` — Express API and MongoDB services
+
+## Requirements
+
+- Node.js and npm
+- MongoDB connection for running the backend
+- Expo Go for basic mobile development, or an Android/iOS development build
+
+## First-time setup
+
+Clone the shared repository and install each app's dependencies:
+
+```bash
+git clone https://github.com/Mukeem001/ews-socialsync-project.git
+cd ews-socialsync-project
+npm ci
+npm --prefix backend ci
+npm --prefix mobile ci
+```
+
+Create local environment files without overwriting existing ones:
+
+```bash
+cp -n .env.example .env
+cp -n backend/.env.example backend/.env
+cp -n mobile/.env.example mobile/.env
+```
+
+Set the required values in each local `.env` file. In particular:
+
+- Root `.env`: `NEXT_PUBLIC_BACKEND_URL`
+- `backend/.env`: MongoDB, CORS, OAuth, and media-service configuration
+- `mobile/.env`: `EXPO_PUBLIC_BACKEND_URL` and `EXPO_PUBLIC_WEB_API_URL`
+
+Keep real credentials in local environment files or deployment settings. Never
+commit `.env` files, API secrets, signing keys, or OAuth tokens. The `.env`
+files are ignored by Git; the `.env.example` files contain placeholders only.
+See [backend/README.md](./backend/README.md) for backend configuration and
+HTTPS setup.
+
+## Run locally
+
+Start each app in its own terminal:
+
+```bash
+npm --prefix backend run dev
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Mobile app
-
-The Expo React Native app lives in `mobile/` and targets iOS and Android.
-Before starting it, copy `mobile/.env.example` to `mobile/.env` without
-overwriting an existing config and set
-`EXPO_PUBLIC_BACKEND_URL` and `EXPO_PUBLIC_WEB_API_URL` to addresses reachable
-from your simulator or phone. The backend URL uses port `4000`; the web API
-URL uses port `3000`. For a physical device, use your computer's LAN IP instead
-of `localhost`, and use TLS certificates that include that IP and are trusted
-by the device. Configure the backend to bind to the network interface before
-starting it:
-
-```bash
-cd ../backend
-HOST=0.0.0.0 npm run dev
 ```
 
 ```bash
-cp -n mobile/.env.example mobile/.env
-npm --prefix mobile install
 npm run mobile
 ```
 
-Press `i` or `a` in Expo CLI to open an iOS simulator or Android emulator. The
-mobile app reuses SocialSync authentication, profile, dashboard, posts,
-media-upload, publish, and AI analysis APIs. Facebook/Instagram accounts must
-already be connected through SocialSync.
-The native splash configuration takes effect in a standalone/release build;
-Expo Go displays its own launch screen instead.
+The web app uses `http://localhost:3000`; the backend uses port `4000`. For a
+physical phone, configure the mobile app and backend to use a LAN-reachable
+address and trusted HTTPS certificates. Follow the mobile HTTPS instructions
+in [backend/README.md](./backend/README.md).
 
-## Deploy on Vercel
+## Work together safely
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Each developer needs **Write** access to this repository. Add collaborators in
+GitHub under **Settings → Collaborators**. Public visibility allows anyone to
+view and clone the code, but only authorized collaborators can push.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Do not work directly on `main`. Each developer should use a separate branch
+and open a pull request:
+
+```bash
+git switch main
+git pull --ff-only origin main
+git switch -c feature/short-description
+# Make and test your changes
+git add path/to/changed-files
+git commit -m "Describe the change"
+git push -u origin feature/short-description
+```
+
+Open a pull request from that branch into `main` on GitHub. Before starting
+another task, update the local `main` branch and create a new branch. This keeps
+both developers' work separate and makes conflicts easier to review.

@@ -22,6 +22,7 @@ interface WorkspaceContextValue {
   profileError: string;
   ready: boolean;
   selectProfile: (id: string | null) => Promise<void>;
+  addProfile: (profile: ClientProfile) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -113,6 +114,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setProfileId(id);
   }, []);
 
+  const addProfile = useCallback((profile: ClientProfile) => {
+    setProfiles((current) =>
+      current.some((item) => item.id === profile.id)
+        ? current
+        : [...current, profile],
+    );
+  }, []);
+
   const value = useMemo(
     () => ({
       profiles,
@@ -121,6 +130,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       profileError,
       ready,
       selectProfile,
+      addProfile,
     }),
     [
       profiles,
@@ -129,6 +139,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       profileError,
       ready,
       selectProfile,
+      addProfile,
     ],
   );
 

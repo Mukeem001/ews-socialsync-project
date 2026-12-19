@@ -8,6 +8,7 @@ export default function OverviewRoute() {
     <DashboardScreen
       profileId={profileId}
       onCreatePost={() => router.navigate("/(tabs)/create")}
+      onManageAccounts={() => router.navigate("/(tabs)/accounts")}
       onViewPosts={() => router.navigate("/(tabs)/posts")}
     />
   );

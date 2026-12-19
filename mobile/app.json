@@ -40,14 +40,15 @@
         {
           "backgroundColor": "#6547F5",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 180,
+          "imageWidth": 210,
           "resizeMode": "contain",
           "dark": {
             "backgroundColor": "#19172A",
             "image": "./assets/splash-icon.png"
           }
         }
-      ]
+      ],
+      "expo-web-browser"
     ]
   }
 }

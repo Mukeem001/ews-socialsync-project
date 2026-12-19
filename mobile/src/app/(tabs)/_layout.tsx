@@ -7,8 +7,11 @@ import {
   Text,
   View,
 } from "react-native";
-import { Redirect, Tabs } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Redirect, router, Tabs } from "expo-router";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useWorkspace, WorkspaceProvider } from "../../WorkspaceContext";
 import {
   apiRequest,
@@ -31,6 +34,7 @@ function initials(name: string) {
 }
 
 function WorkspaceTabs() {
+  const insets = useSafeAreaInsets();
   const {
     profiles,
     personalAccountCount,
@@ -96,7 +100,13 @@ function WorkspaceTabs() {
           headerShown: false,
           tabBarActiveTintColor: colors.purple,
           tabBarInactiveTintColor: colors.muted,
-          tabBarStyle: styles.tabBar,
+          tabBarStyle: [
+            styles.tabBar,
+            {
+              height: 62 + insets.bottom,
+              paddingBottom: Math.max(insets.bottom, 4),
+            },
+          ],
           tabBarLabelStyle: styles.tabLabel,
           tabBarIconStyle: styles.tabIcon,
         }}
@@ -129,6 +139,15 @@ function WorkspaceTabs() {
           }}
         />
         <Tabs.Screen
+          name="accounts"
+          options={{
+            title: "Accounts",
+            tabBarIcon: ({ color }) => (
+              <Text style={[styles.tabGlyph, { color }]}>◎</Text>
+            ),
+          }}
+        />
+        <Tabs.Screen
           name="profile"
           options={{
             title: "Profile",
@@ -151,7 +170,10 @@ function WorkspaceTabs() {
         >
           <Pressable
             onPress={(event) => event.stopPropagation()}
-            style={styles.profileSheet}
+            style={[
+              styles.profileSheet,
+              { paddingBottom: Math.max(insets.bottom, 16) },
+            ]}
           >
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>Switch workspace</Text>
@@ -209,6 +231,23 @@ function WorkspaceTabs() {
               {profileId === null ? (
                 <Text style={styles.selectedCheck}>✓</Text>
               ) : null}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setShowProfiles(false);
+                router.push({
+                  pathname: "/(tabs)/profile",
+                  params: { createWorkspace: "true" },
+                });
+              }}
+              style={({ pressed }) => [
+                styles.createProfileButton,
+                pressed && styles.profileActionPressed,
+              ]}
+            >
+              <Text style={styles.createProfileGlyph}>＋</Text>
+              <Text style={styles.createProfileText}>Create new profile</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -387,7 +426,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     paddingHorizontal: 18,
     paddingTop: 12,
-    paddingBottom: 28,
+    paddingBottom: 16,
   },
   sheetHandle: {
     width: 38,
@@ -415,6 +454,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
   },
   workspaceSelected: { borderColor: "#B7A9FF", backgroundColor: "#F8F6FF" },
+  createProfileButton: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 13,
+    backgroundColor: colors.purpleLight,
+    marginTop: 2,
+  },
+  profileActionPressed: { opacity: 0.75 },
+  createProfileGlyph: { color: colors.purple, fontSize: 17, fontWeight: "700" },
+  createProfileText: { color: colors.purple, fontSize: 12, fontWeight: "700" },
   workspaceAvatar: {
     width: 36,
     height: 36,
