@@ -37,7 +37,7 @@ Set the required values in each local `.env` file. In particular:
 
 - Root `.env`: `NEXT_PUBLIC_BACKEND_URL`
 - `backend/.env`: MongoDB, CORS, OAuth, and media-service configuration
-- `mobile/.env`: `EXPO_PUBLIC_BACKEND_URL` and `EXPO_PUBLIC_WEB_API_URL`
+- `mobile/.env`: `EXPO_PUBLIC_BACKEND_URL`
 
 Keep real credentials in local environment files or deployment settings. Never
 commit `.env` files, API secrets, signing keys, or OAuth tokens. The `.env`

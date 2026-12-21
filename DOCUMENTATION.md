@@ -56,7 +56,7 @@ at `https://localhost:4000`; start that backend separately if your setup uses it
 
 ## Start the mobile app (optional)
 
-Set the reachable backend and web API addresses in `mobile/.env`, then run:
+Set the reachable backend address in `mobile/.env`, then run:
 
 ```bash
 npm --prefix mobile install
@@ -318,7 +318,7 @@ AI ऐसा content generate नहीं करेगा जो uploaded media
 
 शुरुआत में Ollama और Local AI Models इस्तेमाल होंगे ताकि बाहरी AI API पर खर्च कम रखा जा सके।
 
-Create Post पर JPEG या MP4 चुनने के बाद Ollama से title, description, hashtags और platform-specific captions generate होते हैं। हर caption में emoji और hashtags शामिल हैं; user caption copy या regenerate कर सकता है। Video analysis के लिए browser वीडियो से कुछ key frames निकालता है; audio transcription अभी शामिल नहीं है। Local setup में `.env` में `OLLAMA_BASE_URL` और `OLLAMA_MODEL` configure करें (default model `gemma3:4b` है), और Ollama को उसी Mac पर चालू रखें।
+Create Post पर JPEG या MP4 चुनने के बाद Ollama से title, description, hashtags और platform-specific captions generate होते हैं। Mobile app अब authenticated Express endpoint `/api/ai/analyze-media` को call करती है; backend Ollama से caption बनवाता है। Production में backend `OLLAMA_BASE_URL` के जरिए Cloudflare Access-protected Tunnel से Mac के Ollama तक पहुंचेगा। Service-token credentials केवल backend/Render environment में रखें, APK में नहीं। `mobile/.env` का `EXPO_PUBLIC_BACKEND_URL` Render backend को point kare; ise badalne ke baad APK rebuild karein. Local web development ka Next.js AI route ab bhi root `.env` ke `OLLAMA_BASE_URL` aur `OLLAMA_MODEL` (default `gemma3:4b`) use karta hai.
 
 # 9. Database Planning
 

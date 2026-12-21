@@ -14,7 +14,7 @@ import { File } from "expo-file-system";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { createVideoPlayer, type VideoThumbnail } from "expo-video";
-import { apiRequest, getWebApiUrl, responseError } from "./api";
+import { apiRequest, responseError } from "./api";
 import { PlatformLogo } from "./PlatformLogo";
 import type { GeneratedContent, SocialAccount } from "./types";
 import {
@@ -242,11 +242,15 @@ export default function CreatePostScreen({
     setNotice("");
     try {
       const frames = await extractFrames(selected, selectedKind);
-      const response = await fetch(getWebApiUrl("/api/ai/analyze-media"), {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ frames, variation: nextVariation }),
-      });
+      const response = await apiRequest(
+        "/api/ai/analyze-media",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ frames, variation: nextVariation }),
+        },
+        profileId,
+      );
       if (!response.ok) throw new Error(await responseError(response));
       const payload: unknown = await response.json();
       if (

@@ -4,22 +4,12 @@ const backendBaseUrl = (
   process.env.EXPO_PUBLIC_BACKEND_URL ??
   "https://socialsync-backend-lza0.onrender.com"
 ).replace(/\/+$/, "");
-const webApiBaseUrl = process.env.EXPO_PUBLIC_WEB_API_URL?.replace(/\/+$/, "");
 
 export const authStorageKey = "socialsync-mobile-authenticated";
 export const profileStorageKey = "socialsync-mobile-profile";
 
 export function getBackendUrl(path: string) {
   return `${backendBaseUrl}${path}`;
-}
-
-export function getWebApiUrl(path: string) {
-  if (!webApiBaseUrl) {
-    throw new Error(
-      "Set EXPO_PUBLIC_WEB_API_URL in mobile/.env to enable AI media analysis.",
-    );
-  }
-  return `${webApiBaseUrl}${path}`;
 }
 
 export async function apiRequest(
