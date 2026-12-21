@@ -15,6 +15,7 @@ import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { createVideoPlayer, type VideoThumbnail } from "expo-video";
 import { apiRequest, getWebApiUrl, responseError } from "./api";
+import { PlatformLogo } from "./PlatformLogo";
 import type { GeneratedContent, SocialAccount } from "./types";
 import {
   Card,
@@ -511,11 +512,7 @@ export default function CreatePostScreen({
                   }
                   style={[styles.accountRow, selected && styles.accountSelected]}
                 >
-                  <View style={[styles.accountMark, account.platform === "Instagram" ? styles.instagramMark : styles.facebookMark]}>
-                    <Text style={styles.accountMarkText}>
-                      {account.platform === "Instagram" ? "IG" : "f"}
-                    </Text>
-                  </View>
+                  <PlatformLogo platform={account.platform} size={36} />
                   <View style={styles.accountText}>
                     <Text numberOfLines={1} style={styles.accountName}>
                       {account.displayName}
@@ -664,10 +661,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   accountSelected: { borderColor: "#B7A9FF", backgroundColor: "#F8F6FF" },
-  accountMark: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  instagramMark: { backgroundColor: "#FCEAF4" },
-  facebookMark: { backgroundColor: "#EAF2FF" },
-  accountMarkText: { color: colors.purple, fontSize: 11, fontWeight: "800" },
   accountText: { flex: 1, gap: 3 },
   accountName: { color: colors.ink, fontSize: 13, fontWeight: "700" },
   accountMeta: { color: colors.muted, fontSize: 10 },

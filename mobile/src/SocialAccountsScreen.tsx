@@ -13,6 +13,7 @@ import {
 import { useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { apiRequest, getBackendUrl, responseError } from "./api";
+import { PlatformLogo } from "./PlatformLogo";
 import type { Platform } from "./types";
 import {
   Card,
@@ -646,16 +647,7 @@ export default function SocialAccountsScreen({
                 : account.displayName;
             return (
               <View key={account.id} style={styles.accountRow}>
-                <View
-                  style={[
-                    styles.platformIcon,
-                    platformStyles[account.platform],
-                  ]}
-                >
-                  <Text style={styles.platformIconText}>
-                    {account.platform.slice(0, 1)}
-                  </Text>
-                </View>
+                <PlatformLogo platform={account.platform} size={38} />
                 <View style={styles.accountInfo}>
                   <Text numberOfLines={1} style={styles.accountName}>
                     {label || account.platform}
@@ -723,9 +715,7 @@ export default function SocialAccountsScreen({
                 (connectingPlatform !== null || busy) && styles.disabled,
               ]}
             >
-              <View style={[styles.platformIcon, platformStyles[platform]]}>
-                <Text style={styles.platformIconText}>{platform.slice(0, 1)}</Text>
-              </View>
+              <PlatformLogo platform={platform} size={38} />
               <View style={styles.connectInfo}>
                 <Text style={styles.connectTitle}>{platform}</Text>
                 <Text style={styles.mutedSmall}>
@@ -745,9 +735,7 @@ export default function SocialAccountsScreen({
           );
         })}
         <View style={[styles.connectCard, styles.unavailableCard]}>
-          <View style={[styles.platformIcon, platformStyles.LinkedIn]}>
-            <Text style={styles.platformIconText}>L</Text>
-          </View>
+          <PlatformLogo platform="LinkedIn" size={38} />
           <View style={styles.connectInfo}>
             <Text style={styles.connectTitle}>LinkedIn</Text>
             <Text style={styles.mutedSmall}>Not available yet</Text>
@@ -761,13 +749,6 @@ export default function SocialAccountsScreen({
     </ScrollView>
   );
 }
-
-const platformStyles = StyleSheet.create({
-  Facebook: { backgroundColor: "#E8F0FE" },
-  Instagram: { backgroundColor: "#FCE8F2" },
-  LinkedIn: { backgroundColor: "#E7F3FA" },
-  Threads: { backgroundColor: "#F0EFF4" },
-});
 
 const styles = StyleSheet.create({
   selectionCard: { gap: 10 },
@@ -842,14 +823,6 @@ const styles = StyleSheet.create({
     borderTopColor: colors.line,
     paddingTop: 9,
   },
-  platformIcon: {
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 11,
-  },
-  platformIconText: { color: colors.ink, fontSize: 14, fontWeight: "800" },
   accountInfo: { flex: 1, gap: 2 },
   accountName: { color: colors.ink, fontSize: 12, fontWeight: "600" },
   accountPlatform: { color: colors.muted, fontSize: 10 },

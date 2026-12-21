@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { apiRequest, responseError } from "./api";
+import { PlatformLogo } from "./PlatformLogo";
 import type { Platform, PostItem, PostStatus } from "./types";
 import {
   Card,
@@ -467,6 +468,7 @@ export default function PostsScreen({
                         platformColors[item.platform],
                       ]}
                     >
+                      <PlatformLogo platform={item.platform} size={16} />
                       <Text
                         style={[
                           styles.platformText,
@@ -860,6 +862,9 @@ const styles = StyleSheet.create({
   moreText: { color: colors.purple, fontSize: 11, fontWeight: "700" },
   platforms: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   platform: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     borderRadius: 7,
     paddingHorizontal: 8,
     paddingVertical: 5,

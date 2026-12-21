@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { apiRequest, responseError } from "./api";
+import { PlatformLogo } from "./PlatformLogo";
 import type { DashboardPost, DashboardStats, Platform } from "./types";
 import {
   Card,
@@ -362,11 +363,7 @@ export default function DashboardScreen({
                   const connected = account.status === "connected";
                   return (
                     <View key={account.id} style={styles.accountRow}>
-                      <View style={[styles.accountMark, platformMarks[account.platform]]}>
-                        <Text style={styles.accountMarkText}>
-                          {account.platform.slice(0, 1)}
-                        </Text>
-                      </View>
+                      <PlatformLogo platform={account.platform} size={26} />
                       <Text numberOfLines={1} style={styles.accountName}>
                         {accountName}
                       </Text>
@@ -504,14 +501,6 @@ const styles = StyleSheet.create({
   emptyAccounts: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   accountList: { gap: 7 },
   accountRow: { flexDirection: "row", alignItems: "center", gap: 7 },
-  accountMark: {
-    width: 23,
-    height: 23,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 8,
-  },
-  accountMarkText: { color: colors.ink, fontSize: 11, fontWeight: "800" },
   accountName: { flex: 1, color: colors.ink, fontSize: 12, fontWeight: "600" },
   accountStatus: { fontSize: 10, fontWeight: "600", textTransform: "capitalize" },
   accountConnected: { color: colors.green },
@@ -544,13 +533,6 @@ const styles = StyleSheet.create({
   emptyPosts: { gap: 6, paddingVertical: 4 },
   emptyPostsText: { color: colors.muted, fontSize: 12 },
   emptyPostsAction: { alignSelf: "flex-start", paddingVertical: 2 },
-});
-
-const platformMarks = StyleSheet.create({
-  Facebook: { backgroundColor: "#E8F0FE" },
-  Instagram: { backgroundColor: "#FCE8F2" },
-  LinkedIn: { backgroundColor: "#E7F3FA" },
-  Threads: { backgroundColor: "#F0EFF4" },
 });
 
 const statusColors = StyleSheet.create({
