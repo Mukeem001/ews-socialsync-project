@@ -11,16 +11,19 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { apiRequest, responseError } from "./api";
 import { PlatformLogo } from "./PlatformLogo";
 import type { Platform, PostItem, PostStatus } from "./types";
 import {
   Card,
-  colors,
   Notice,
   SecondaryButton,
-  uiStyles,
+  useUiStyles,
 } from "./ui";
+import { useTheme } from "./ThemeContext";
+import { shadow, type ThemeColors, type ThemeMode } from "./theme";
 
 const filters: { label: string; value: "all" | PostStatus }[] = [
   { label: "All", value: "all" },
@@ -138,9 +141,21 @@ export default function PostsScreen({
   profileId: string | null;
   onCreatePost: () => void;
 }) {
+  const { colors, mode } = useTheme();
+  const styles = useMemo(() => createStyles(colors, mode), [colors, mode]);
+  const statusColors = useMemo(() => createStatusColors(colors, mode), [colors, mode]);
+  const platformColors = useMemo(() => createPlatformColors(mode), [mode]);
+  const uiStyles = useUiStyles();
   const [filter, setFilter] = useState<"all" | PostStatus>("all");
   const [search, setSearch] = useState("");
   const [posts, setPosts] = useState<PostItem[]>([]);
+  const [postCounts, setPostCounts] = useState<Record<PostStatus, number>>({
+    draft: 0,
+    scheduled: 0,
+    publishing: 0,
+    published: 0,
+    failed: 0,
+  });
   const [expandedCaptions, setExpandedCaptions] = useState<string[]>([]);
   const [busy, setBusy] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -166,6 +181,17 @@ export default function PostsScreen({
       if (!response.ok) throw new Error(await responseError(response));
       const result = parsePosts(await response.json());
       if (!result) throw new Error("SocialSync returned an invalid posts list.");
+      if (filter === "all") {
+        const nextCounts: Record<PostStatus, number> = {
+          draft: 0,
+          scheduled: 0,
+          publishing: 0,
+          published: 0,
+          failed: 0,
+        };
+        for (const post of result) nextCounts[post.status] += 1;
+        setPostCounts(nextCounts);
+      }
       setPosts(result);
     } catch (requestError) {
       setError(
@@ -233,6 +259,10 @@ export default function PostsScreen({
         throw new Error("SocialSync returned an invalid delete response.");
       }
       setPosts((current) => current.filter((item) => item.id !== post.id));
+      setPostCounts((current) => ({
+        ...current,
+        [post.status]: Math.max(0, current[post.status] - 1),
+      }));
     } catch (requestError) {
       setDeleteIssue({
         postId: post.id,
@@ -300,6 +330,8 @@ export default function PostsScreen({
       ),
     );
   }, [posts, search]);
+  const allCount = statuses.reduce((total, status) => total + postCounts[status], 0);
+  const isEmptyLibrary = filter === "all" && posts.length === 0 && !search;
 
   const toggleCaption = (captionId: string) => {
     setExpandedCaptions((current) =>
@@ -330,30 +362,35 @@ export default function PostsScreen({
         <Pressable
           accessibilityRole="button"
           onPress={onCreatePost}
-          style={({ pressed }) => [
-            styles.createButton,
-            pressed && styles.pressed,
-          ]}
+          style={({ pressed }) => [pressed && styles.pressed]}
         >
-          <Text style={styles.createGlyph}>＋</Text>
-          <Text style={styles.createText}>Create</Text>
+          <LinearGradient
+            colors={[colors.purple, "#8A45E8"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.createButton}
+          >
+            <Ionicons name="add" size={19} color="#FFFFFF" />
+            <Text style={styles.createText}>Create</Text>
+            <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+          </LinearGradient>
         </Pressable>
       </View>
       <View style={styles.summaryRow}>
-        <Text style={styles.summaryLabel}>POSTS</Text>
+        <View style={styles.summaryLabelRow}>
+          <Ionicons name="albums-outline" size={16} color={colors.primary} />
+          <Text style={styles.summaryLabel}>YOUR POSTS</Text>
+        </View>
         <Text style={styles.summaryCount}>
           {filteredPosts.length} {filteredPosts.length === 1 ? "post" : "posts"}
         </Text>
       </View>
       <View style={styles.searchBox}>
-        <View accessible={false} style={styles.searchIcon}>
-          <View style={styles.searchLens} />
-          <View style={styles.searchHandle} />
-        </View>
+        <Ionicons name="search-outline" size={19} color={colors.muted} />
         <TextInput
           accessibilityLabel="Search posts"
           onChangeText={setSearch}
-          placeholder="Search captions or channels"
+          placeholder="Search captions or channels..."
           placeholderTextColor={colors.muted}
           returnKeyType="search"
           style={styles.searchInput}
@@ -371,12 +408,7 @@ export default function PostsScreen({
           </Pressable>
         ) : null}
       </View>
-      <ScrollView
-        horizontal
-        style={styles.filterScroller}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-      >
+      <View style={styles.filterRow}>
         {filters.map((item) => {
           const active = filter === item.value;
           return (
@@ -387,13 +419,20 @@ export default function PostsScreen({
               onPress={() => setFilter(item.value)}
               style={[styles.filter, active && styles.filterActive]}
             >
-              <Text style={[styles.filterText, active && styles.filterTextActive]}>
-                {item.label}
-              </Text>
+              <View style={styles.filterContent}>
+                <Text numberOfLines={1} style={[styles.filterText, active && styles.filterTextActive]}>
+                  {item.label}
+                </Text>
+                <View style={[styles.filterCount, active && styles.filterCountActive]}>
+                  <Text style={[styles.filterCountText, active && styles.filterCountTextActive]}>
+                    {item.value === "all" ? allCount : postCounts[item.value]}
+                  </Text>
+                </View>
+              </View>
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
 
       {error ? (
         <>
@@ -408,28 +447,66 @@ export default function PostsScreen({
         </View>
       ) : filteredPosts.length === 0 ? (
         <View style={styles.emptyCard}>
+          {isEmptyLibrary ? (
+            <View style={styles.emptyIllustration}>
+              <View style={styles.emptyOrbitOuter} />
+              <View style={styles.emptyOrbitInner} />
+              <View style={styles.emptyPlaneCircle}>
+                <LinearGradient
+                  colors={["#F8F5FF", "#E6DCFF"]}
+                  style={styles.emptyPlaneGradient}
+                >
+                  <Ionicons name="paper-plane-outline" size={34} color={colors.purple} />
+                </LinearGradient>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.emptySearchIcon}>
+              <Ionicons
+                name="search-outline"
+                size={24}
+                color={colors.primary}
+              />
+            </View>
+          )}
           <Text style={styles.emptyTitle}>
             {search
               ? "No matching posts"
-              : posts.length === 0
+              : isEmptyLibrary
                 ? "Your library is ready"
                 : "No results in this view"}
           </Text>
           <Text style={styles.emptyDetail}>
             {search
               ? "Try another caption or channel name."
-              : posts.length === 0
-                ? "Create your first post and it will appear here."
+              : isEmptyLibrary
+                ? "Create your first post and it will appear here. Plan, schedule, and publish to your connected social channels."
                 : "Try another search or choose a different filter."}
           </Text>
-          {posts.length === 0 && !search ? (
+          {isEmptyLibrary ? (
             <Pressable
               accessibilityRole="button"
               onPress={onCreatePost}
-              style={styles.emptyAction}
+              style={({ pressed }) => [pressed && styles.pressed]}
             >
-              <Text style={styles.emptyActionText}>Create your first post</Text>
+              <LinearGradient
+                colors={[colors.purple, "#8A45E8"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.emptyAction}
+              >
+                <Ionicons name="add" size={19} color="#FFFFFF" />
+                <Text style={styles.emptyActionText}>Create your first post</Text>
+                <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+              </LinearGradient>
             </Pressable>
+          ) : null}
+          {isEmptyLibrary ? (
+            <View style={styles.emptyTip}>
+              <Text style={styles.emptyTipText}>
+                Tip: Use AI to generate captions and schedule posts in advance.
+              </Text>
+            </View>
           ) : null}
         </View>
       ) : (
@@ -446,102 +523,104 @@ export default function PostsScreen({
               `${post.id}-channels`,
             );
             const visibleContent = channelCaptionsExpanded
-              ? post.platformContent
-              : post.platformContent.slice(0, 1);
+              ? post.platformContent.slice(1)
+              : [];
+            const primaryContent = post.platformContent[0];
             return (
               <Card key={post.id} style={styles.postCard}>
-                <View style={styles.postTop}>
-                  <Text style={[styles.status, statusColors[post.status]]}>
-                    {post.status}
-                  </Text>
-                  <Text numberOfLines={1} style={styles.date}>
-                    {post.status === "scheduled" ? "Scheduled · " : ""}
-                    {formatDate(post.scheduledAt ?? post.createdAt)}
-                  </Text>
-                </View>
-                <View style={styles.platforms}>
-                  {post.platformContent.map((item, index) => (
-                    <View
-                      key={`${item.platform}-${index}`}
-                      style={[
-                        styles.platform,
-                        platformColors[item.platform],
-                      ]}
-                    >
-                      <PlatformLogo platform={item.platform} size={16} />
-                      <Text
-                        style={[
-                          styles.platformText,
-                          platformTextColors[item.platform],
-                        ]}
-                      >
-                        {item.platform}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-                {firstContent && (
+                <View style={styles.postPreview}>
                   <View style={styles.media}>
-                    {isVideo ? (
-                      firstContent.coverImageUrl ? (
+                    {firstContent ? (
+                      isVideo ? (
+                        firstContent.coverImageUrl ? (
+                          <NativeImage
+                            accessibilityLabel={`${firstContent.platform} video cover`}
+                            resizeMode="cover"
+                            source={{ uri: firstContent.coverImageUrl }}
+                            style={styles.mediaImage}
+                          />
+                        ) : (
+                          <View style={styles.videoPlaceholder}>
+                            <Text style={styles.videoIcon}>▶</Text>
+                            <Text style={styles.videoLabel}>VIDEO</Text>
+                          </View>
+                        )
+                      ) : firstContent.mediaUrl ? (
                         <NativeImage
-                          accessibilityLabel={`${firstContent.platform} video cover`}
+                          accessibilityLabel={`${firstContent.platform} post image`}
                           resizeMode="cover"
-                          source={{ uri: firstContent.coverImageUrl }}
+                          source={{ uri: firstContent.mediaUrl }}
                           style={styles.mediaImage}
                         />
                       ) : (
-                        <View style={styles.videoPlaceholder}>
-                          <Text style={styles.videoIcon}>▶</Text>
-                          <Text style={styles.videoLabel}>VIDEO</Text>
+                        <View style={styles.noMedia}>
+                          <Ionicons name="image-outline" size={23} color={colors.muted} />
                         </View>
                       )
-                    ) : firstContent.mediaUrl ? (
-                      <NativeImage
-                        accessibilityLabel={`${firstContent.platform} post image`}
-                        resizeMode="cover"
-                        source={{ uri: firstContent.mediaUrl }}
-                        style={styles.mediaImage}
-                      />
-                    ) : null}
+                    ) : (
+                      <View style={styles.noMedia}>
+                        <Ionicons name="image-outline" size={23} color={colors.muted} />
+                      </View>
+                    )}
                     {isVideo ? (
                       <View style={styles.videoBadge}>
                         <Text style={styles.videoBadgeText}>▶ VIDEO</Text>
                       </View>
                     ) : null}
                   </View>
-                )}
-                {visibleContent.map((item, index) => (
-                  <View
-                    key={`${item.platform}-caption-${index}`}
-                    style={styles.contentBlock}
-                  >
+                  <View style={styles.postInfo}>
+                    <View style={styles.postMetaRow}>
+                      <Text style={[styles.status, statusColors[post.status]]}>
+                        {post.status}
+                      </Text>
+                      <Text numberOfLines={1} style={styles.date}>
+                        {formatDate(post.scheduledAt ?? post.createdAt)}
+                      </Text>
+                    </View>
+                    <View style={styles.platforms}>
+                      {post.platformContent.map((item, index) => (
+                        <View
+                          key={`${item.platform}-${index}`}
+                          style={[styles.platform, platformColors[item.platform]]}
+                        >
+                          <PlatformLogo platform={item.platform} size={14} />
+                        </View>
+                      ))}
+                    </View>
                     <Text style={styles.contentLabel}>
-                      {item.platform} caption
+                      {primaryContent?.platform ?? "Post"} caption
                     </Text>
                     <Text
                       numberOfLines={
-                        expandedCaptions.includes(`${post.id}-${index}`)
+                        expandedCaptions.includes(`${post.id}-0`)
                           ? undefined
-                          : 3
+                          : 2
                       }
-                      style={styles.caption}
+                      style={styles.previewCaption}
                     >
-                      {item.caption.trim() || "Untitled post"}
+                      {primaryContent?.caption.trim() || "Untitled post"}
                     </Text>
-                    {item.caption.length > 150 ? (
+                    {(primaryContent?.caption.length ?? 0) > 150 ? (
                       <Pressable
                         accessibilityRole="button"
-                        onPress={() => toggleCaption(`${post.id}-${index}`)}
+                        onPress={() => toggleCaption(`${post.id}-0`)}
                         style={styles.moreButton}
                       >
                         <Text style={styles.moreText}>
-                          {expandedCaptions.includes(`${post.id}-${index}`)
+                          {expandedCaptions.includes(`${post.id}-0`)
                             ? "Show less"
                             : "Read full caption"}
                         </Text>
                       </Pressable>
                     ) : null}
+                  </View>
+                </View>
+                {visibleContent.map((item, index) => (
+                  <View key={`${item.platform}-caption-${index}`} style={styles.contentBlock}>
+                    <Text style={styles.contentLabel}>{item.platform} caption</Text>
+                    <Text numberOfLines={3} style={styles.caption}>
+                      {item.caption.trim() || "Untitled post"}
+                    </Text>
                   </View>
                 ))}
                 {post.platformContent.length > 1 ? (
@@ -630,35 +709,33 @@ export default function PostsScreen({
   );
 }
 
-const statusColors = StyleSheet.create({
-  draft: { color: "#5B5A68", backgroundColor: "#F0EFF4" },
-  scheduled: { color: "#6744C2", backgroundColor: "#F1ECFF" },
-  publishing: { color: "#28638E", backgroundColor: "#EAF5FF" },
-  published: { color: colors.green, backgroundColor: colors.greenLight },
-  failed: { color: colors.red, backgroundColor: colors.redLight },
-});
+function createStatusColors(colors: ThemeColors, mode: ThemeMode) {
+  return StyleSheet.create({
+    draft: { color: colors.mutedStrong, backgroundColor: mode === "dark" ? "#302D40" : "#F0EFF4" },
+    scheduled: { color: colors.primaryDark, backgroundColor: colors.primarySoft },
+    publishing: { color: colors.info, backgroundColor: colors.infoSoft },
+    published: { color: colors.green, backgroundColor: colors.greenLight },
+    failed: { color: colors.red, backgroundColor: colors.redLight },
+  });
+}
 
-const platformColors = StyleSheet.create({
-  Facebook: { backgroundColor: "#EAF2FF" },
-  Instagram: { backgroundColor: "#FFF0F6" },
-  LinkedIn: { backgroundColor: "#EAF6FB" },
-  Threads: { backgroundColor: "#F1F1F4" },
-});
+function createPlatformColors(mode: ThemeMode) {
+  return StyleSheet.create({
+    Facebook: { backgroundColor: mode === "dark" ? "#213451" : "#EAF2FF" },
+    Instagram: { backgroundColor: mode === "dark" ? "#41253C" : "#FFF0F6" },
+    LinkedIn: { backgroundColor: mode === "dark" ? "#1D3541" : "#EAF6FB" },
+    Threads: { backgroundColor: mode === "dark" ? "#302D40" : "#F1F1F4" },
+  });
+}
 
-const platformTextColors = StyleSheet.create({
-  Facebook: { color: "#2864C8" },
-  Instagram: { color: "#B83270" },
-  LinkedIn: { color: "#236B88" },
-  Threads: { color: "#454450" },
-});
-
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, mode: ThemeMode) {
+  return StyleSheet.create({
   page: {
     flexGrow: 1,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 28,
-    gap: 12,
+    paddingHorizontal: 18,
+    paddingTop: 22,
+    paddingBottom: 32,
+    gap: 16,
   },
   header: {
     flexDirection: "row",
@@ -666,26 +743,25 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 10,
   },
-  headerCopy: { flex: 1, gap: 3 },
+  headerCopy: { flex: 1, gap: 4 },
   eyebrow: {
     color: colors.purple,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 1.1,
   },
-  title: { color: colors.ink, fontSize: 26, fontWeight: "800", letterSpacing: -0.5 },
-  subtitle: { color: colors.muted, fontSize: 12 },
+  title: { color: colors.ink, fontSize: 32, fontWeight: "800", letterSpacing: -0.9 },
+  subtitle: { color: colors.mutedStrong, fontSize: 14 },
   createButton: {
-    minHeight: 38,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    borderRadius: 12,
-    backgroundColor: colors.purple,
-    paddingHorizontal: 12,
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 999,
+    paddingHorizontal: 15,
   },
-  createGlyph: { color: "#FFFFFF", fontSize: 17, fontWeight: "700" },
-  createText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
+  createText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   summaryRow: {
     minHeight: 28,
     flexDirection: "row",
@@ -693,42 +769,27 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 2,
   },
-  summaryCount: { color: colors.muted, fontSize: 11, fontWeight: "600" },
+  summaryLabelRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  summaryCount: { color: colors.mutedStrong, fontSize: 12, fontWeight: "700" },
   summaryLabel: {
     color: colors.ink,
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 0.1,
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 0.7,
   },
   searchBox: {
-    minHeight: 44,
+    minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: colors.surface,
-    paddingHorizontal: 13,
+    paddingHorizontal: 15,
+    ...shadow.card,
   },
-  searchInput: { flex: 1, minHeight: 42, color: colors.ink, fontSize: 13 },
-  searchIcon: { width: 17, height: 17, justifyContent: "center" },
-  searchLens: {
-    width: 12,
-    height: 12,
-    borderWidth: 1.6,
-    borderColor: colors.muted,
-    borderRadius: 99,
-  },
-  searchHandle: {
-    position: "absolute",
-    width: 6,
-    height: 1.6,
-    right: 0,
-    bottom: 1,
-    backgroundColor: colors.muted,
-    transform: [{ rotate: "45deg" }],
-  },
+  searchInput: { flex: 1, minHeight: 54, color: colors.ink, fontSize: 14 },
   clearSearch: {
     width: 25,
     height: 25,
@@ -738,19 +799,44 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   clearSearchText: { color: colors.muted, fontSize: 18, lineHeight: 21 },
-  filterScroller: { height: 36, flexGrow: 0, flexShrink: 0 },
-  filterRow: { gap: 7, paddingRight: 16, alignItems: "center" },
+  filterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 3,
+  },
   filter: {
     borderRadius: 99,
     borderColor: colors.line,
     borderWidth: 1,
     backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
   },
-  filterActive: { backgroundColor: colors.purple, borderColor: colors.purple },
-  filterText: { color: colors.muted, fontSize: 11, fontWeight: "600" },
+  filterActive: {
+    backgroundColor: colors.purple,
+    borderColor: colors.purple,
+    shadowColor: colors.purple,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.22,
+    shadowRadius: 7,
+    elevation: 3,
+  },
+  filterContent: { flexDirection: "row", alignItems: "center", gap: 4, minWidth: 0 },
+  filterText: { flexShrink: 1, color: colors.mutedStrong, fontSize: 10, fontWeight: "600" },
   filterTextActive: { color: "#FFFFFF" },
+  filterCount: {
+    minWidth: 15,
+    height: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 99,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 3,
+  },
+  filterCountActive: { backgroundColor: "rgba(255,255,255,0.22)" },
+  filterCountText: { color: colors.mutedStrong, fontSize: 9, fontWeight: "700" },
+  filterCountTextActive: { color: "#FFFFFF" },
   loading: {
     minHeight: 140,
     alignItems: "center",
@@ -760,49 +846,101 @@ const styles = StyleSheet.create({
   loadingText: { color: colors.muted, fontSize: 12 },
   emptyCard: {
     alignItems: "center",
-    gap: 9,
+    gap: 10,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 18,
+    borderRadius: 20,
     backgroundColor: colors.surface,
     paddingHorizontal: 20,
-    paddingVertical: 25,
+    paddingVertical: 20,
+    ...shadow.card,
   },
-  emptyTitle: { color: colors.ink, fontSize: 15, fontWeight: "700" },
+  emptyIllustration: {
+    position: "relative",
+    width: 112,
+    height: 100,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyOrbitOuter: {
+    position: "absolute",
+    width: 96,
+    height: 82,
+    borderRadius: 52,
+    borderWidth: 1,
+    borderColor: "rgba(103,68,245,0.18)",
+    transform: [{ rotate: "-24deg" }],
+  },
+  emptyOrbitInner: {
+    position: "absolute",
+    width: 74,
+    height: 68,
+    borderRadius: 44,
+    borderWidth: 1,
+    borderColor: "rgba(167,139,250,0.22)",
+    transform: [{ rotate: "22deg" }],
+  },
+  emptyPlaneCircle: {
+    width: 62,
+    height: 62,
+    overflow: "hidden",
+    borderRadius: 31,
+    ...shadow.card,
+  },
+  emptyPlaneGradient: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptySearchIcon: {
+    width: 46,
+    height: 46,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+    backgroundColor: colors.primarySoft,
+  },
+  emptyTitle: { color: colors.ink, fontSize: 19, lineHeight: 24, fontWeight: "700" },
   emptyDetail: {
-    color: colors.muted,
-    fontSize: 12,
-    lineHeight: 18,
+    maxWidth: 520,
+    color: colors.mutedStrong,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: "center",
   },
   emptyAction: {
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
-    borderRadius: 11,
-    backgroundColor: colors.purple,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginTop: 3,
+    justifyContent: "center",
+    gap: 9,
+    borderRadius: 999,
+    paddingHorizontal: 19,
+    marginTop: 4,
   },
-  emptyActionText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
+  emptyActionText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
+  emptyTip: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 2,
+  },
+  emptyTipText: { flexShrink: 1, color: colors.muted, fontSize: 11, lineHeight: 16 },
   postList: { gap: 12 },
   postCard: {
-    gap: 10,
+    gap: 12,
     padding: 14,
-    borderRadius: 17,
+    borderRadius: 20,
     shadowColor: "#1C163A",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.045,
-    shadowRadius: 8,
-    elevation: 1,
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 2,
   },
-  postTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 8,
-  },
+  postPreview: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  postInfo: { flex: 1, minWidth: 0, gap: 6 },
+  postMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5 },
   status: {
     overflow: "hidden",
     borderRadius: 99,
@@ -819,19 +957,21 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   media: {
-    minHeight: 100,
+    width: 82,
+    height: 82,
     overflow: "hidden",
-    borderRadius: 12,
-    backgroundColor: "#F1EFF7",
+    borderRadius: 16,
+    backgroundColor: mode === "dark" ? "#262336" : "#F1EFF7",
   },
-  mediaImage: { width: "100%", aspectRatio: 16 / 9 },
+  mediaImage: { width: "100%", height: "100%" },
   videoPlaceholder: {
-    minHeight: 145,
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: 7,
     backgroundColor: "#242032",
   },
+  noMedia: { flex: 1, alignItems: "center", justifyContent: "center" },
   videoIcon: { color: "#FFFFFF", fontSize: 30 },
   videoLabel: { color: "#FFFFFF", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   videoBadge: {
@@ -844,7 +984,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   videoBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "700" },
-  contentBlock: { gap: 5, paddingTop: 2 },
+  contentBlock: { gap: 5, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 },
   contentLabel: {
     color: colors.muted,
     fontSize: 10,
@@ -852,6 +992,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.1,
   },
   caption: { color: colors.ink, fontSize: 13, lineHeight: 18 },
+  previewCaption: { color: colors.ink, fontSize: 12, lineHeight: 16 },
   moreButton: { alignSelf: "flex-start", paddingVertical: 2 },
   moreChannelsButton: {
     alignSelf: "flex-start",
@@ -860,14 +1001,13 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   moreText: { color: colors.purple, fontSize: 11, fontWeight: "700" },
-  platforms: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  platforms: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
   platform: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    borderRadius: 7,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
+    gap: 4,
+    borderRadius: 8,
+    padding: 4,
   },
   platformText: {
     fontSize: 10,
@@ -886,12 +1026,13 @@ const styles = StyleSheet.create({
   resultError: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   deleteHint: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   deleteButton: {
-    minHeight: 28,
-    alignSelf: "flex-end",
+    minHeight: 34,
+    alignSelf: "stretch",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 5,
   },
   deleteText: { color: colors.red, fontSize: 11, fontWeight: "600" },
   pressed: { opacity: 0.8 },
-});
+  });
+}

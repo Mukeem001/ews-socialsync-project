@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -11,7 +11,9 @@ import {
   View,
 } from "react-native";
 import { apiRequest, responseError } from "./api";
-import { Card, colors, Notice, PrimaryButton, uiStyles } from "./ui";
+import { Card, Notice, PrimaryButton, useUiStyles } from "./ui";
+import { useTheme } from "./ThemeContext";
+import type { ThemeColors } from "./theme";
 
 type AuthMode = "login" | "register";
 
@@ -22,6 +24,9 @@ export default function AuthScreen({
   onAuthenticated: () => Promise<void>;
   initialError?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const uiStyles = useUiStyles();
   const [mode, setMode] = useState<AuthMode>("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -101,7 +106,7 @@ export default function AuthScreen({
                 maxLength={80}
                 onChangeText={setName}
                 placeholder="Your name"
-                placeholderTextColor="#A6A3B4"
+                placeholderTextColor={colors.muted}
                 returnKeyType="next"
                 style={uiStyles.field}
                 value={name}
@@ -117,7 +122,7 @@ export default function AuthScreen({
               maxLength={254}
               onChangeText={setEmail}
               placeholder="you@example.com"
-              placeholderTextColor="#A6A3B4"
+              placeholderTextColor={colors.muted}
               returnKeyType="next"
               style={uiStyles.field}
               value={email}
@@ -131,7 +136,7 @@ export default function AuthScreen({
               onChangeText={setPassword}
               onSubmitEditing={() => void submit()}
               placeholder="At least 12 characters"
-              placeholderTextColor="#A6A3B4"
+              placeholderTextColor={colors.muted}
               returnKeyType="go"
               secureTextEntry
               style={uiStyles.field}
@@ -180,7 +185,8 @@ export default function AuthScreen({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   flex: { flex: 1 },
   container: {
     flexGrow: 1,
@@ -220,4 +226,5 @@ const styles = StyleSheet.create({
   switchMode: { alignItems: "center", paddingVertical: 4 },
   switchText: { color: colors.muted, fontSize: 13 },
   switchAction: { color: colors.purple, fontWeight: "700" },
-});
+  });
+}

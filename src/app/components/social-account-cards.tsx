@@ -845,6 +845,11 @@ export default function SocialAccountCards() {
                         key={account.id}
                         className="flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1"
                       >
+                        <PlatformLogo
+                          platform={account.platform}
+                          size={16}
+                          className="shrink-0"
+                        />
                         <span className="min-w-0 flex-1 truncate text-xs text-gray-600">
                           {accountLabel}
                           {account.status !== "connected" && (

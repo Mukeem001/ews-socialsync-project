@@ -3,27 +3,22 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 
 export function useLayout() {
   const { width } = useWindowDimensions();
-  const isCompact = width < 360;
-  const isTablet = width >= 768;
+  const device = width >= 1024 ? "desktop" : width >= 600 ? "tablet" : "phone";
   return {
     width,
-    isCompact,
-    isTablet,
-    gutter: isTablet ? 32 : isCompact ? 14 : 20,
-    maxContent: 720,
+    device,
+    wide: device !== "phone",
+    gutter: device === "phone" ? (width < 360 ? 14 : 20) : 32,
   };
 }
 
-/** Content ko bade screens par centered aur readable rakhta hai. */
 export function Container({ children }: { children: ReactNode }) {
-  const { gutter, maxContent } = useLayout();
+  const { gutter } = useLayout();
   return (
-    <View style={[styles.wrap, { paddingHorizontal: gutter, maxWidth: maxContent }]}>
-      {children}
-    </View>
+    <View style={[styles.wrap, { paddingHorizontal: gutter }]}>{children}</View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: "100%", alignSelf: "center", gap: 16 },
+  wrap: { width: "100%", maxWidth: 1120, alignSelf: "center", gap: 16 },
 });

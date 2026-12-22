@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import Constants from "expo-constants";
 import { router, useLocalSearchParams } from "expo-router";
 import {
@@ -21,11 +22,12 @@ import { useWorkspace } from "./WorkspaceContext";
 import type { ClientProfile } from "./types";
 import {
   Card,
-  colors,
   Notice,
   PrimaryButton,
   ScreenTitle,
 } from "./ui";
+import { useTheme } from "./ThemeContext";
+import type { ThemeColors, ThemeMode } from "./theme";
 
 interface UserDetails {
   id: string;
@@ -84,6 +86,8 @@ function initials(name: string) {
 }
 
 export default function ProfileScreen() {
+  const { colors, mode } = useTheme();
+  const styles = useMemo(() => createStyles(colors, mode), [colors, mode]);
   const routeParams = useLocalSearchParams<{
     createWorkspace?: string | string[];
   }>();
@@ -287,7 +291,12 @@ export default function ProfileScreen() {
 
         {error ? <Notice tone="error">{error}</Notice> : null}
 
-        <View style={styles.hero}>
+        <LinearGradient
+          colors={["#332567", "#241844"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.hero}
+        >
           <View style={styles.heroDecoration} />
           <View style={styles.heroTop}>
             <View style={styles.avatar}>
@@ -325,7 +334,7 @@ export default function ProfileScreen() {
               <Text style={styles.secureText}>Secure</Text>
             </View>
           </View>
-        </View>
+        </LinearGradient>
 
         <View style={styles.statsRow}>
           <View style={styles.statTile}>
@@ -562,13 +571,14 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, mode: ThemeMode) {
+  return StyleSheet.create({
   page: {
     flexGrow: 1,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 26,
-    gap: 13,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 36,
+    gap: 16,
   },
   heading: {
     flexDirection: "row",
@@ -577,21 +587,25 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   refreshButton: {
-    width: 38,
-    height: 38,
+    width: 42,
+    height: 42,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 12,
+    borderRadius: 15,
     backgroundColor: colors.surface,
   },
   refreshGlyph: { color: colors.purple, fontSize: 22, lineHeight: 25 },
   hero: {
     overflow: "hidden",
-    borderRadius: 20,
-    backgroundColor: "#30245E",
-    padding: 17,
+    borderRadius: 25,
+    padding: 20,
+    shadowColor: "#30245E",
+    shadowOpacity: 0.18,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 9 },
+    elevation: 4,
   },
   heroDecoration: {
     position: "absolute",
@@ -602,15 +616,15 @@ const styles = StyleSheet.create({
     borderRadius: 95,
     backgroundColor: "rgba(130, 105, 255, 0.18)",
   },
-  heroTop: { position: "relative", alignSelf: "flex-start", marginBottom: 12 },
+  heroTop: { position: "relative", alignSelf: "center", marginBottom: 13 },
   avatar: {
-    width: 60,
-    height: 60,
+    width: 66,
+    height: 66,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
     borderColor: "rgba(255,255,255,0.28)",
-    borderRadius: 21,
+    borderRadius: 23,
     backgroundColor: "#8066FF",
   },
   avatarText: { color: "#FFFFFF", fontSize: 21, fontWeight: "800" },
@@ -628,9 +642,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.purple,
   },
   avatarBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
-  heroName: { color: "#FFFFFF", fontSize: 19, fontWeight: "800" },
-  heroEmail: { color: "#D4CFFF", fontSize: 12, marginTop: 3 },
-  userLoading: { flexDirection: "row", alignItems: "center", gap: 9 },
+  heroName: { color: "#FFFFFF", fontSize: 21, fontWeight: "800", letterSpacing: -0.3, textAlign: "center" },
+  heroEmail: { color: "#D4CFFF", fontSize: 13, marginTop: 4, textAlign: "center" },
+  userLoading: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 },
   heroDivider: {
     height: 1,
     backgroundColor: "rgba(255,255,255,0.14)",
@@ -661,35 +675,41 @@ const styles = StyleSheet.create({
   },
   secureGlyph: { color: "#61D6A9", fontSize: 8 },
   secureText: { color: "#FFFFFF", fontSize: 10, fontWeight: "600" },
-  statsRow: { flexDirection: "row", gap: 9 },
+  statsRow: {
+    flexDirection: "row",
+    gap: 6,
+    borderRadius: 20,
+    backgroundColor: colors.primaryDark,
+    padding: 7,
+  },
   statTile: {
     flex: 1,
     minHeight: 68,
     justifyContent: "center",
     gap: 3,
     borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 13,
+    borderColor: "rgba(255,255,255,0.20)",
+    borderRadius: 15,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    paddingHorizontal: 12,
   },
-  statValue: { color: colors.ink, fontSize: 19, fontWeight: "800" },
-  statLabel: { color: colors.muted, fontSize: 10 },
+  statValue: { color: "#FFFFFF", fontSize: 21, fontWeight: "800" },
+  statLabel: { color: "#DDD6FF", fontSize: 11 },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginTop: 2,
   },
-  sectionTitle: { color: colors.ink, fontSize: 14, fontWeight: "700" },
+  sectionTitle: { color: colors.ink, fontSize: 15, fontWeight: "800" },
   sectionAction: { paddingHorizontal: 6, paddingVertical: 4 },
   sectionActionText: { color: colors.purple, fontSize: 11, fontWeight: "700" },
   workspaceCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    padding: 12,
-    borderRadius: 15,
+    padding: 14,
+    borderRadius: 18,
   },
   workspaceAvatar: {
     width: 39,
@@ -718,26 +738,26 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   actionRow: {
-    minHeight: 65,
+    minHeight: 72,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 12,
+    gap: 12,
+    paddingHorizontal: 14,
   },
-  actionPressed: { backgroundColor: "#F8F7FC" },
+  actionPressed: { backgroundColor: mode === "dark" ? "#282538" : "#F8F7FC" },
   actionIcon: {
-    width: 35,
-    height: 35,
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 11,
+    borderRadius: 14,
   },
-  channelsIcon: { backgroundColor: "#F0EDFF" },
-  workspaceIcon: { backgroundColor: "#EAF4FF" },
+  channelsIcon: { backgroundColor: colors.primarySoft },
+  workspaceIcon: { backgroundColor: colors.infoSoft },
   actionIconText: { color: colors.purple, fontSize: 17, fontWeight: "700" },
   actionCopy: { flex: 1, gap: 3 },
-  actionTitle: { color: colors.ink, fontSize: 12, fontWeight: "700" },
-  actionDetail: { color: colors.muted, fontSize: 10 },
+  actionTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
+  actionDetail: { color: colors.mutedStrong, fontSize: 11 },
   actionChevron: { color: colors.muted, fontSize: 23, lineHeight: 25 },
   actionDivider: { height: 1, backgroundColor: colors.line, marginLeft: 57 },
   appInfo: {
@@ -767,9 +787,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 7,
     borderWidth: 1,
-    borderColor: "#F1DADD",
+    borderColor: mode === "dark" ? "#5A313C" : "#F1DADD",
     borderRadius: 13,
-    backgroundColor: "#FFF9FA",
+    backgroundColor: colors.dangerSoft,
   },
   logoutPressed: { backgroundColor: colors.redLight },
   logoutGlyph: { color: colors.red, fontSize: 16 },
@@ -794,7 +814,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 4,
     borderRadius: 99,
-    backgroundColor: "#D8D6E1",
+    backgroundColor: colors.line,
     marginBottom: 15,
   },
   sheetHeading: {
@@ -813,7 +833,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 10,
-    backgroundColor: "#ECEAF2",
+    backgroundColor: colors.background,
   },
   sheetCloseText: { color: colors.muted, fontSize: 20, lineHeight: 23 },
   workspaceList: { flexGrow: 0 },
@@ -830,7 +850,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   workspaceOptionSelected: {
-    borderColor: "#C9BFFF",
+    borderColor: mode === "dark" ? "#7562B8" : "#C9BFFF",
     backgroundColor: colors.purpleLight,
   },
   selectedCheck: { color: colors.purple, fontSize: 16, fontWeight: "800" },
@@ -853,4 +873,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   formNote: { color: colors.muted, fontSize: 10, lineHeight: 15 },
-});
+  });
+}

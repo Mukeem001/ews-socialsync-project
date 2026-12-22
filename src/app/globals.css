@@ -198,3 +198,20 @@ body {
     animation: none;
   }
 }
+
+
+
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #f0edff;
+  --color-brand-500: #6547f5;
+  --color-brand-600: #4b2fd6;
+  --color-canvas: #f7f7fc;
+  --color-ink: #19172a;
+  --color-muted: #77758a;
+  --color-muted-strong: #625f78;
+  --color-line: #e9e7f1;
+  --radius-card: 1rem;
+  --shadow-card: 0 4px 12px rgb(25 23 42 / 0.05);
+}

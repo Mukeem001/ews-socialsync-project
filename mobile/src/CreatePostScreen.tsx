@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { File } from "expo-file-system";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -19,19 +20,20 @@ import { PlatformLogo } from "./PlatformLogo";
 import type { GeneratedContent, SocialAccount } from "./types";
 import {
   Card,
-  colors,
   Notice,
   PrimaryButton,
   ScreenTitle,
   SecondaryButton,
-  SectionHeading,
-  uiStyles,
+  useUiStyles,
 } from "./ui";
+import { useTheme } from "./ThemeContext";
+import type { ThemeColors, ThemeMode } from "./theme";
 
 type MediaAsset = ImagePicker.ImagePickerAsset;
 type MediaKind = "image" | "video";
 type MediaFrame = { timestamp: string; image: string };
 const publishPlatforms = ["Instagram", "Facebook"] as const;
+const accountPlatforms = ["Facebook", "Instagram", "Threads", "LinkedIn"] as const;
 type PublishPlatform = (typeof publishPlatforms)[number];
 const maxImageBytes = 8 * 1024 * 1024;
 const maxVideoBytes = 100 * 1024 * 1024;
@@ -111,9 +113,14 @@ async function extractFrames(asset: MediaAsset, kind: MediaKind): Promise<MediaF
 
 export default function CreatePostScreen({
   profileId,
+  onManageAccounts,
 }: {
   profileId: string | null;
+  onManageAccounts: () => void;
 }) {
+  const { colors, mode } = useTheme();
+  const styles = useMemo(() => createStyles(colors, mode), [colors, mode]);
+  const uiStyles = useUiStyles();
   const [asset, setAsset] = useState<MediaAsset | null>(null);
   const [generated, setGenerated] = useState<GeneratedContent | null>(null);
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
@@ -441,11 +448,16 @@ export default function CreatePostScreen({
       <ScreenTitle
         eyebrow="Content studio"
         title="Create post"
-        detail="Add media, generate platform captions, then publish to your connected accounts."
+        detail="Add media, generate platform captions, and publish seamlessly."
       />
 
-      <Card>
-        <SectionHeading title="1. Choose media" />
+      <Card style={[styles.stepCard, styles.mediaStepCard]}>
+        <View style={styles.stepHeading}>
+          <View style={styles.stepCopy}>
+            <Text style={styles.sectionTitle}>Choose your media</Text>
+            <Text style={styles.stepDetail}>Start with a photo or video</Text>
+          </View>
+        </View>
         {asset && kind ? (
           <View style={styles.mediaPreview}>
             {kind === "image" ? (
@@ -466,10 +478,27 @@ export default function CreatePostScreen({
             </Text>
           </View>
         ) : (
-          <Text style={uiStyles.muted}>Select a JPEG image or an MP4 video.</Text>
+          <View style={styles.uploadPanel}>
+            <View pointerEvents="none" style={styles.uploadIconRings}>
+              <View style={styles.uploadRingOuter} />
+              <View style={styles.uploadRingInner} />
+              <View style={styles.uploadIcon}>
+                <Ionicons name="cloud-upload-outline" size={23} color="#FFFFFF" />
+              </View>
+            </View>
+            <Text style={styles.uploadTitle}>Bring your next post to life</Text>
+            <Text style={styles.uploadDetail}>
+              Choose a photo or video to get started.
+            </Text>
+          </View>
         )}
         <View style={styles.buttonRow}>
-          <SecondaryButton label={asset ? "Change media" : "Choose from library"} onPress={() => void pickMedia()} style={styles.flexButton} />
+          <PrimaryButton
+            icon="images-outline"
+            label={asset ? "Change media" : "Choose from library"}
+            onPress={() => void pickMedia()}
+            style={styles.flexButton}
+          />
           {asset ? (
             <SecondaryButton
               label="Remove"
@@ -487,17 +516,49 @@ export default function CreatePostScreen({
         </Text>
       </Card>
 
-      <Card>
-        <SectionHeading title="2. Select accounts" />
+      <Card style={styles.stepCard}>
+        <View style={styles.stepHeading}>
+          <View style={styles.stepCopy}>
+            <Text style={styles.sectionTitle}>Select accounts</Text>
+            <Text style={styles.stepDetail}>Choose where this post goes</Text>
+          </View>
+        </View>
         {accountsBusy ? (
           <View style={styles.inlineLoading}>
             <ActivityIndicator size="small" color={colors.purple} />
             <Text style={uiStyles.muted}>Loading connected accounts…</Text>
           </View>
         ) : accounts.length === 0 ? (
-          <Notice tone="warning">
-            No connected Facebook or Instagram accounts found. Connect accounts from your SocialSync web dashboard first.
-          </Notice>
+          <>
+            <View style={styles.accountWarning}>
+              <Ionicons name="warning" size={18} color={colors.warning} />
+              <View style={styles.accountWarningCopy}>
+                <Text style={styles.accountWarningTitle}>
+                  No connected Facebook or Instagram accounts found.
+                </Text>
+                <Text style={styles.accountWarningDetail}>
+                  Connect an account to choose where this post goes.
+                </Text>
+              </View>
+            </View>
+            <View style={styles.accountConnectRow}>
+              <View style={styles.accountPlatformList}>
+                {accountPlatforms.map((platform) => (
+                  <View key={platform} style={styles.accountPlatformTile}>
+                    <PlatformLogo platform={platform} size={22} />
+                  </View>
+                ))}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={onManageAccounts}
+                style={styles.connectAccountsButton}
+              >
+                <Ionicons name="add" size={16} color={colors.ink} />
+                <Text style={styles.connectAccountsText}>Connect</Text>
+              </Pressable>
+            </View>
+          </>
         ) : (
           <View style={styles.accountList}>
             {accounts.map((account) => {
@@ -535,14 +596,11 @@ export default function CreatePostScreen({
         )}
       </Card>
 
-      <Card>
-        <View style={styles.aiHeading}>
-          <View style={styles.aiMark}>
-            <Text style={styles.aiMarkText}>✦</Text>
-          </View>
-          <View style={styles.aiHeadingText}>
-            <Text style={styles.sectionTitle}>3. AI captions</Text>
-            <Text style={styles.helper}>Based on your selected media</Text>
+      <Card style={styles.stepCard}>
+        <View style={styles.stepHeading}>
+          <View style={styles.stepCopy}>
+            <Text style={styles.sectionTitle}>Write a caption</Text>
+            <Text style={styles.stepDetail}>AI suggestions tailored to your media</Text>
           </View>
         </View>
         {busy ? (
@@ -595,8 +653,13 @@ export default function CreatePostScreen({
       </Card>
 
       {selectedAccounts.length > 0 ? (
-        <Card>
-          <SectionHeading title="4. Review captions" />
+        <Card style={styles.stepCard}>
+          <View style={styles.stepHeading}>
+            <View style={styles.stepCopy}>
+              <Text style={styles.sectionTitle}>Review and publish</Text>
+              <Text style={styles.stepDetail}>Make it yours before sharing</Text>
+            </View>
+          </View>
           {[...new Set(selectedAccounts.map((account) => account.platform))].map((platform) => (
             <View key={platform}>
               <Text style={uiStyles.fieldLabel}>{platform} caption</Text>
@@ -606,7 +669,7 @@ export default function CreatePostScreen({
                   setCaptions((current) => ({ ...current, [platform]: text }))
                 }
                 placeholder={`Write a ${platform} caption`}
-                placeholderTextColor="#A6A3B4"
+                placeholderTextColor={colors.muted}
                 style={styles.captionInput}
                 textAlignVertical="top"
                 value={captions[platform]}
@@ -628,30 +691,139 @@ export default function CreatePostScreen({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, mode: ThemeMode) {
+  return StyleSheet.create({
+  stepCard: {
+    flex: 1,
+    minWidth: 0,
+    padding: 16,
+    borderRadius: 17,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    shadowOpacity: 0.045,
+    shadowRadius: 9,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 1,
+  },
+  mediaStepCard: { borderColor: "#A997FF" },
+  stepHeading: { flexDirection: "row", alignItems: "center", gap: 9 },
+  stepCopy: { flex: 1, minWidth: 0, gap: 3 },
+  stepDetail: { color: colors.mutedStrong, fontSize: 12 },
   buttonRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   flexButton: { flex: 1 },
-  helper: { color: colors.muted, fontSize: 11, lineHeight: 16 },
+  helper: { color: colors.mutedStrong, fontSize: 11, lineHeight: 16 },
+  uploadPanel: {
+    minHeight: 164,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: mode === "dark" ? colors.primary : "#C9BFFF",
+    borderRadius: 16,
+    backgroundColor: mode === "dark" ? "#211E32" : "#F7F4FF",
+    padding: 16,
+  },
+  uploadIconRings: {
+    width: 80,
+    height: 68,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  uploadRingOuter: {
+    position: "absolute",
+    width: 68,
+    height: 68,
+    borderWidth: 2,
+    borderColor: "rgba(103,68,245,0.18)",
+    borderRadius: 34,
+  },
+  uploadRingInner: {
+    position: "absolute",
+    width: 54,
+    height: 54,
+    borderWidth: 2,
+    borderColor: "rgba(103,68,245,0.25)",
+    borderRadius: 27,
+  },
+  uploadIcon: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  uploadTitle: { color: colors.ink, fontSize: 16, fontWeight: "700" },
+  uploadDetail: { color: colors.mutedStrong, fontSize: 12, textAlign: "center" },
   mediaPreview: { gap: 8 },
   previewImage: {
     width: "100%",
-    height: 210,
-    borderRadius: 13,
+    height: 230,
+    borderRadius: 17,
     backgroundColor: colors.background,
     resizeMode: "cover",
   },
   videoPreview: {
-    height: 150,
+    height: 170,
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    borderRadius: 13,
-    backgroundColor: "#EDE9FF",
+    borderRadius: 17,
+    backgroundColor: colors.primarySoft,
   },
   videoIcon: { color: colors.purple, fontSize: 30 },
   videoLabel: { color: colors.ink, fontSize: 13, fontWeight: "700" },
   mediaName: { color: colors.ink, fontSize: 12, fontWeight: "600" },
   inlineLoading: { flexDirection: "row", alignItems: "center", gap: 9 },
+  accountWarning: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 9,
+    borderWidth: 1,
+    borderColor: "#F0D799",
+    borderRadius: 12,
+    backgroundColor: colors.warningSoft,
+    padding: 11,
+  },
+  accountWarningCopy: { flex: 1, gap: 3 },
+  accountWarningTitle: { color: colors.warning, fontSize: 12, fontWeight: "600" },
+  accountWarningDetail: { color: colors.warning, fontSize: 11, lineHeight: 16 },
+  accountConnectRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  accountPlatformList: { flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 1 },
+  accountPlatformTile: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 9,
+    backgroundColor: colors.surface,
+  },
+  connectAccountsButton: {
+    minHeight: 34,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 18,
+    paddingHorizontal: 10,
+  },
+  connectAccountsText: { color: colors.ink, fontSize: 11, fontWeight: "600" },
   accountList: { gap: 8 },
   accountRow: {
     minHeight: 62,
@@ -660,21 +832,20 @@ const styles = StyleSheet.create({
     gap: 10,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 13,
+    borderRadius: 16,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  accountSelected: { borderColor: "#B7A9FF", backgroundColor: "#F8F6FF" },
+  accountSelected: {
+    borderColor: mode === "dark" ? "#7562B8" : "#A997FF",
+    backgroundColor: colors.primarySoft,
+  },
   accountText: { flex: 1, gap: 3 },
   accountName: { color: colors.ink, fontSize: 13, fontWeight: "700" },
   accountMeta: { color: colors.muted, fontSize: 10 },
-  checkbox: { width: 20, height: 20, borderWidth: 1, borderColor: "#D6D2E2", borderRadius: 6 },
+  checkbox: { width: 20, height: 20, borderWidth: 1, borderColor: colors.line, borderRadius: 6 },
   checkboxSelected: { backgroundColor: colors.purple, borderColor: colors.purple, alignItems: "center", justifyContent: "center" },
   checkmark: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
-  aiHeading: { flexDirection: "row", alignItems: "center", gap: 10 },
-  aiMark: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: colors.purpleLight },
-  aiMarkText: { color: colors.purple, fontSize: 19, fontWeight: "800" },
-  aiHeadingText: { gap: 2 },
   sectionTitle: { color: colors.ink, fontSize: 15, fontWeight: "700" },
   aiLoading: { flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 10 },
   generatedTitle: { color: colors.ink, fontSize: 17, fontWeight: "800" },
@@ -682,16 +853,17 @@ const styles = StyleSheet.create({
   captionChoices: { gap: 10 },
   generatedCaption: { gap: 7, borderTopColor: colors.line, borderTopWidth: 1, paddingTop: 11 },
   captionPlatform: { color: colors.ink, fontSize: 12, fontWeight: "700" },
-  generatedText: { color: "#454256", fontSize: 12, lineHeight: 18 },
+  generatedText: { color: colors.mutedStrong, fontSize: 12, lineHeight: 18 },
   captionInput: {
     minHeight: 105,
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: 13,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     color: colors.ink,
     padding: 12,
     fontSize: 13,
     lineHeight: 19,
   },
-});
+  });
+}

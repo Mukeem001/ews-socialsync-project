@@ -3,10 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  AtSign,
   Bookmark,
-  Briefcase,
-  Camera,
   CalendarDays,
   ChevronDown,
   Check,
@@ -19,13 +16,13 @@ import {
   Send,
   Sparkles,
   Upload,
-  Users,
   Video,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import DashboardSidebar from "../components/dashboard-sidebar";
 import DashboardTopbar from "../components/dashboard-topbar";
+import PlatformLogo from "../components/platform-logo";
 import { fetchForSelectedClient } from "../lib/client-profile-api";
 
 const backendUrl =
@@ -36,29 +33,21 @@ const platformOptions = [
   {
     id: "Instagram",
     username: "@socialsync",
-    icon: Camera,
-    iconColor: "text-fuchsia-600",
     iconBackground: "bg-fuchsia-50",
   },
   {
     id: "Facebook",
     username: "SocialSync Page",
-    icon: Users,
-    iconColor: "text-blue-600",
     iconBackground: "bg-blue-50",
   },
   {
     id: "LinkedIn",
     username: "SocialSync",
-    icon: Briefcase,
-    iconColor: "text-sky-700",
     iconBackground: "bg-sky-50",
   },
   {
     id: "Threads",
     username: "@socialsync",
-    icon: AtSign,
-    iconColor: "text-slate-800",
     iconBackground: "bg-slate-100",
   },
 ] as const;
@@ -878,10 +867,6 @@ export default function CreatePost() {
     }
   }
 
-  const activePreview = platformOptions.find(
-    (platform) => platform.id === previewPlatform
-  )!;
-  const ActivePreviewIcon = activePreview.icon;
   const activeSettings = platformSettings[previewPlatform];
   const readyContentCount = selectedPlatforms.filter((platform) => {
     return platformSettings[platform].caption.trim().length > 0;
@@ -943,7 +928,6 @@ export default function CreatePost() {
 
                 <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {platformOptions.map((platform) => {
-                    const Icon = platform.icon;
                     const isSelected = selectedPlatforms.includes(platform.id);
                     const connectedCount = isMetaPlatform(platform.id)
                       ? connectedAccounts.filter(
@@ -976,9 +960,9 @@ export default function CreatePost() {
                           }}
                         >
                           <span
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${platform.iconBackground} ${platform.iconColor}`}
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${platform.iconBackground}`}
                           >
-                            <Icon size={15} strokeWidth={2} />
+                            <PlatformLogo platform={platform.id} size={19} />
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block whitespace-nowrap text-[13px] font-semibold text-slate-800">
@@ -1310,10 +1294,6 @@ export default function CreatePost() {
                   <>
                     <div className="mt-4 flex flex-wrap gap-2">
                       {selectedPlatforms.map((platformId) => {
-                        const platform = platformOptions.find(
-                          (option) => option.id === platformId
-                        )!;
-                        const Icon = platform.icon;
                         const isActive = previewPlatform === platformId;
                         const hasContent =
                           platformSettings[platformId].caption.trim().length >
@@ -1334,7 +1314,7 @@ export default function CreatePost() {
                                 : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                             }`}
                           >
-                            <Icon size={15} />
+                            <PlatformLogo platform={platformId} size={15} />
                             {platformId}
                             {hasContent && (
                               <Check size={13} className="text-emerald-600" />
@@ -1459,7 +1439,6 @@ export default function CreatePost() {
                       const platform = platformOptions.find(
                         (option) => option.id === platformId
                       )!;
-                      const Icon = platform.icon;
                       const settings = platformSettings[platformId];
 
                       return (
@@ -1475,9 +1454,9 @@ export default function CreatePost() {
                         >
                           <summary className="flex cursor-pointer list-none items-center gap-2.5 px-3.5 py-3 [&::-webkit-details-marker]:hidden">
                             <span
-                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${platform.iconBackground} ${platform.iconColor}`}
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${platform.iconBackground}`}
                             >
-                              <Icon size={18} />
+                              <PlatformLogo platform={platformId} size={22} />
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="block text-sm font-semibold text-slate-800">
@@ -1541,10 +1520,6 @@ export default function CreatePost() {
                   {selectedPlatforms.length > 0 ? (
                     <div className="mb-4 flex flex-wrap gap-2">
                       {selectedPlatforms.map((platformId) => {
-                        const platform = platformOptions.find(
-                          (option) => option.id === platformId
-                        )!;
-                        const Icon = platform.icon;
                         const isActive = previewPlatform === platformId;
                         return (
                           <button
@@ -1561,7 +1536,7 @@ export default function CreatePost() {
                                 : "bg-slate-100 text-slate-500 hover:bg-slate-200"
                             }`}
                           >
-                            <Icon size={13} />
+                            <PlatformLogo platform={platformId} size={13} />
                             {platformId}
                           </button>
                         );
@@ -1588,10 +1563,7 @@ export default function CreatePost() {
                           {getAccountLabel(previewPlatform)}
                         </span>
                       </span>
-                      <ActivePreviewIcon
-                        size={18}
-                        className={activePreview.iconColor}
-                      />
+                      <PlatformLogo platform={previewPlatform} size={18} />
                     </div>
 
                     <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-slate-100">

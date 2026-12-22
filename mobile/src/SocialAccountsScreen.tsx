@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AppState,
   ActivityIndicator,
@@ -10,19 +10,22 @@ import {
   Text,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
 import * as WebBrowser from "expo-web-browser";
 import { apiRequest, getBackendUrl, responseError } from "./api";
 import { PlatformLogo } from "./PlatformLogo";
 import type { Platform } from "./types";
 import {
   Card,
-  colors,
   Notice,
   PrimaryButton,
   ScreenTitle,
-  uiStyles,
+  useUiStyles,
 } from "./ui";
+import { useTheme } from "./ThemeContext";
+import type { ThemeColors, ThemeMode } from "./theme";
 
 const mobileOAuthRedirectUrl = "socialsync:///oauth";
 const oauthPlatforms = ["Facebook", "Instagram", "Threads"] as const;
@@ -138,6 +141,9 @@ export default function SocialAccountsScreen({
 }: {
   profileId: string | null;
 }) {
+  const { colors, mode } = useTheme();
+  const styles = useMemo(() => createStyles(colors, mode), [colors, mode]);
+  const uiStyles = useUiStyles();
   const params = useLocalSearchParams<{
     socialConnect?: string | string[];
     platform?: string | string[];
@@ -520,6 +526,10 @@ export default function SocialAccountsScreen({
     );
   };
 
+  const connectedCount = accounts.filter(
+    (account) => account.status === "connected",
+  ).length;
+
   return (
     <ScrollView
       contentContainerStyle={uiStyles.page}
@@ -536,6 +546,22 @@ export default function SocialAccountsScreen({
         title="Social accounts"
         detail="Connect and manage the channels you publish to."
       />
+      <LinearGradient
+        colors={["#7254FF", "#4B2BCB"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.summaryCard}
+      >
+        <View style={styles.summaryIcon}>
+          <Ionicons name="share-social" size={21} color="#FFFFFF" />
+        </View>
+        <View style={styles.summaryCopy}>
+          <Text style={styles.summaryTitle}>
+            {connectedCount} connected channel{connectedCount === 1 ? "" : "s"}
+          </Text>
+          <Text style={styles.summaryDetail}>Your publishing channels, all in one place.</Text>
+        </View>
+      </LinearGradient>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {notice ? <Notice tone={noticeTone}>{notice}</Notice> : null}
 
@@ -750,7 +776,32 @@ export default function SocialAccountsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, mode: ThemeMode) {
+  return StyleSheet.create({
+  summaryCard: {
+    overflow: "hidden",
+    minHeight: 82,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: "#7254FF",
+    borderRadius: 20,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 15,
+    paddingVertical: 13,
+  },
+  summaryIcon: {
+    width: 46,
+    height: 46,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.16)",
+  },
+  summaryCopy: { flex: 1, gap: 4 },
+  summaryTitle: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  summaryDetail: { color: "#E3DDFF", fontSize: 11 },
   selectionCard: { gap: 10 },
   selectionHeader: {
     flexDirection: "row",
@@ -759,7 +810,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   selectionText: { flex: 1, gap: 4 },
-  sectionTitle: { color: colors.ink, fontSize: 15, fontWeight: "700" },
+  sectionTitle: { color: colors.ink, fontSize: 16, fontWeight: "800" },
   mutedSmall: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   closeButton: {
     width: 30,
@@ -788,7 +839,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   pageOptionSelected: {
-    borderColor: colors.purple,
+    borderColor: mode === "dark" ? "#7562B8" : colors.purple,
     backgroundColor: colors.purpleLight,
   },
   checkbox: {
@@ -815,18 +866,18 @@ const styles = StyleSheet.create({
   refreshText: { color: colors.purple, fontSize: 12, fontWeight: "700" },
   emptyText: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   accountRow: {
-    minHeight: 52,
+    minHeight: 62,
     flexDirection: "row",
     alignItems: "center",
-    gap: 9,
+    gap: 11,
     borderTopWidth: 1,
     borderTopColor: colors.line,
-    paddingTop: 9,
+    paddingTop: 12,
   },
   accountInfo: { flex: 1, gap: 2 },
-  accountName: { color: colors.ink, fontSize: 12, fontWeight: "600" },
-  accountPlatform: { color: colors.muted, fontSize: 10 },
-  accountActions: { alignItems: "flex-end", gap: 4 },
+  accountName: { color: colors.ink, fontSize: 13, fontWeight: "700" },
+  accountPlatform: { color: colors.mutedStrong, fontSize: 11 },
+  accountActions: { alignItems: "flex-end", gap: 5 },
   accountStatus: { fontSize: 10, fontWeight: "600", textTransform: "capitalize" },
   connected: { color: colors.green },
   needsAction: { color: colors.amber },
@@ -834,23 +885,24 @@ const styles = StyleSheet.create({
   disconnectText: { color: colors.red, fontSize: 10, fontWeight: "600" },
   connectSection: { gap: 9 },
   connectCard: {
-    minHeight: 62,
+    minHeight: 70,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 15,
+    borderRadius: 18,
     backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
   },
   connectInfo: { flex: 1, gap: 2 },
-  connectTitle: { color: colors.ink, fontSize: 12, fontWeight: "700" },
-  connectAction: { color: colors.purple, fontSize: 11, fontWeight: "700" },
+  connectTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
+  connectAction: { color: colors.purple, fontSize: 11, fontWeight: "800" },
   unavailableCard: { opacity: 0.62 },
   unavailableLabel: { color: colors.muted, fontSize: 10, fontWeight: "700" },
-  securityNote: { color: colors.muted, fontSize: 10, lineHeight: 15 },
+  securityNote: { color: colors.mutedStrong, fontSize: 11, lineHeight: 17, paddingTop: 2 },
   pressed: { backgroundColor: colors.purpleLight },
   disabled: { opacity: 0.55 },
-});
+  });
+}

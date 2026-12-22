@@ -2,9 +2,10 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AuthScreen from "../AuthScreen";
 import { storeAuthenticated } from "../api";
-import { colors } from "../ui";
+import { useTheme } from "../ThemeContext";
 
 export default function LoginRoute() {
+  const { colors } = useTheme();
   async function onAuthenticated() {
     await storeAuthenticated(true);
     router.replace("/(tabs)");

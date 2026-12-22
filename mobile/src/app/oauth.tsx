@@ -1,13 +1,14 @@
 import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors } from "../ui";
+import { useTheme } from "../ThemeContext";
 
 function firstString(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
 export default function OAuthCallbackRoute() {
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{
     socialConnect?: string | string[];
     platform?: string | string[];
@@ -33,7 +34,7 @@ export default function OAuthCallbackRoute() {
   }, [platform, reason, router, selectionId, socialConnect]);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ActivityIndicator color={colors.purple} />
     </View>
   );
@@ -44,6 +45,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.background,
   },
 });

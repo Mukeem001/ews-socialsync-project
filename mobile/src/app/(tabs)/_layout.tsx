@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router, Tabs } from "expo-router";
 import {
   SafeAreaView,
@@ -19,7 +20,9 @@ import {
   responseError,
   storeAuthenticated,
 } from "../../api";
-import { colors, Notice } from "../../ui";
+import { Notice } from "../../ui";
+import { useTheme } from "../../ThemeContext";
+import type { ThemeColors, ThemeMode } from "../../theme";
 
 type SessionState = "checking" | "ready" | "expired" | "error";
 
@@ -35,6 +38,8 @@ function initials(name: string) {
 
 function WorkspaceTabs() {
   const insets = useSafeAreaInsets();
+  const { colors, mode } = useTheme();
+  const styles = useMemo(() => createStyles(colors, mode), [colors, mode]);
   const {
     profiles,
     personalAccountCount,
@@ -109,14 +114,19 @@ function WorkspaceTabs() {
           ],
           tabBarLabelStyle: styles.tabLabel,
           tabBarIconStyle: styles.tabIcon,
+          tabBarItemStyle: styles.tabItem,
         }}
       >
         <Tabs.Screen
           name="index"
           options={{
             title: "Home",
-            tabBarIcon: ({ color }) => (
-              <Text style={[styles.tabGlyph, { color }]}>⌂</Text>
+            tabBarIcon: ({ focused }) => (
+              <Ionicons
+                name={focused ? "home" : "home-outline"}
+                size={20}
+                color={focused ? colors.purple : colors.muted}
+              />
             ),
           }}
         />
@@ -124,8 +134,14 @@ function WorkspaceTabs() {
           name="create"
           options={{
             title: "Create",
-            tabBarIcon: ({ color }) => (
-              <Text style={[styles.tabGlyph, { color }]}>＋</Text>
+            tabBarIcon: ({ focused }) => (
+              <View style={[styles.createTabIcon, focused && styles.createTabIconFocused]}>
+                <Ionicons
+                  name="add"
+                  size={23}
+                  color={focused ? "#FFFFFF" : colors.muted}
+                />
+              </View>
             ),
           }}
         />
@@ -133,8 +149,12 @@ function WorkspaceTabs() {
           name="posts"
           options={{
             title: "My posts",
-            tabBarIcon: ({ color }) => (
-              <Text style={[styles.tabGlyph, { color }]}>▤</Text>
+            tabBarIcon: ({ focused }) => (
+              <Ionicons
+                name={focused ? "albums" : "albums-outline"}
+                size={20}
+                color={focused ? colors.purple : colors.muted}
+              />
             ),
           }}
         />
@@ -142,8 +162,12 @@ function WorkspaceTabs() {
           name="accounts"
           options={{
             title: "Accounts",
-            tabBarIcon: ({ color }) => (
-              <Text style={[styles.tabGlyph, { color }]}>◎</Text>
+            tabBarIcon: ({ focused }) => (
+              <Ionicons
+                name={focused ? "share-social" : "share-social-outline"}
+                size={20}
+                color={focused ? colors.purple : colors.muted}
+              />
             ),
           }}
         />
@@ -151,8 +175,12 @@ function WorkspaceTabs() {
           name="profile"
           options={{
             title: "Profile",
-            tabBarIcon: ({ color }) => (
-              <Text style={[styles.tabGlyph, { color }]}>○</Text>
+            tabBarIcon: ({ focused }) => (
+              <Ionicons
+                name={focused ? "person" : "person-outline"}
+                size={20}
+                color={focused ? colors.purple : colors.muted}
+              />
             ),
           }}
         />
@@ -264,6 +292,8 @@ function WorkspaceTabs() {
 }
 
 function TabsLayoutContent() {
+  const { colors, mode } = useTheme();
+  const styles = useMemo(() => createStyles(colors, mode), [colors, mode]);
   const [session, setSession] = useState<SessionState>("checking");
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
@@ -347,7 +377,8 @@ export default function TabsLayout() {
   return <TabsLayoutContent />;
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors, mode: ThemeMode) {
+  return StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
   loading: {
     flex: 1,
@@ -358,44 +389,45 @@ const styles = StyleSheet.create({
   },
   loadingText: { color: colors.muted, fontSize: 13 },
   header: {
-    height: 62,
+    height: 56,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
-    paddingHorizontal: 16,
+    gap: 6,
+    paddingHorizontal: 14,
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
   },
-  brand: { flexDirection: "row", alignItems: "center", gap: 8 },
+  brand: { flexDirection: "row", alignItems: "center", gap: 7 },
   brandMark: {
-    width: 31,
-    height: 31,
+    width: 30,
+    height: 30,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 11,
+    borderRadius: 10,
     backgroundColor: colors.purple,
   },
   brandGlyph: { color: "#FFFFFF", fontSize: 17, fontWeight: "800" },
-  brandName: { color: colors.ink, fontSize: 15, fontWeight: "800" },
+  brandName: { color: colors.ink, fontSize: 14, fontWeight: "800", letterSpacing: -0.3 },
   profileButton: {
-    maxWidth: "59%",
+    maxWidth: "58%",
+    flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 13,
+    borderRadius: 999,
     paddingHorizontal: 8,
-    paddingVertical: 6,
+    paddingVertical: 5,
   },
   avatar: {
-    width: 29,
-    height: 29,
+    width: 28,
+    height: 28,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 11,
+    borderRadius: 999,
     backgroundColor: colors.purpleLight,
   },
   avatarText: { color: colors.purple, fontSize: 10, fontWeight: "800" },
@@ -405,15 +437,30 @@ const styles = StyleSheet.create({
   chevron: { color: colors.muted, fontSize: 17, marginTop: -4 },
   notice: { paddingHorizontal: 14, paddingTop: 8, backgroundColor: colors.background },
   tabBar: {
-    minHeight: 62,
-    paddingTop: 4,
-    paddingBottom: 4,
+    minHeight: 68,
+    paddingTop: 7,
+    paddingBottom: 5,
     borderTopColor: colors.line,
-    backgroundColor: "#FFFFFF",
+    borderTopWidth: 1,
+    backgroundColor: colors.surface,
+    elevation: 12,
+    shadowColor: "#34256C",
+    shadowOpacity: 0.07,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: -5 },
   },
-  tabLabel: { fontSize: 10, fontWeight: "600" },
-  tabIcon: { marginTop: 2 },
-  tabGlyph: { fontSize: 19, lineHeight: 22, fontWeight: "700" },
+  tabLabel: { fontSize: 10, fontWeight: "700", marginTop: 2 },
+  tabIcon: { marginTop: 0 },
+  tabItem: { paddingVertical: 1 },
+  createTabIcon: {
+    width: 34,
+    height: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 11,
+    backgroundColor: colors.primarySoft,
+  },
+  createTabIconFocused: { backgroundColor: colors.primary },
   modalBackdrop: {
     flex: 1,
     justifyContent: "flex-end",
@@ -433,7 +480,7 @@ const styles = StyleSheet.create({
     height: 4,
     alignSelf: "center",
     borderRadius: 3,
-    backgroundColor: "#D8D5E2",
+    backgroundColor: colors.line,
     marginBottom: 5,
   },
   sheetTitle: {
@@ -450,10 +497,13 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.line,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.surface,
     paddingHorizontal: 11,
   },
-  workspaceSelected: { borderColor: "#B7A9FF", backgroundColor: "#F8F6FF" },
+  workspaceSelected: {
+    borderColor: mode === "dark" ? colors.primary : "#B7A9FF",
+    backgroundColor: colors.primarySoft,
+  },
   createProfileButton: {
     minHeight: 44,
     flexDirection: "row",
@@ -485,7 +535,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 13,
-    backgroundColor: colors.ink,
+    backgroundColor: mode === "dark" ? colors.primary : "#19172A",
     marginTop: 4,
   },
   closeSheetText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
@@ -504,4 +554,5 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   retryText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
-});
+  });
+}
