@@ -623,22 +623,6 @@ export default function PostsScreen({
                     </Text>
                   </View>
                 ))}
-                {post.platformContent.length > 1 ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: channelCaptionsExpanded }}
-                    onPress={() => toggleCaption(`${post.id}-channels`)}
-                    style={styles.moreChannelsButton}
-                  >
-                    <Text style={styles.moreText}>
-                      {channelCaptionsExpanded
-                        ? "Hide other captions"
-                        : `View ${post.platformContent.length - 1} more ${
-                            post.platformContent.length === 2 ? "caption" : "captions"
-                          }`}
-                    </Text>
-                  </Pressable>
-                ) : null}
                 {post.publishResults.length > 0 ? (
                   <View style={styles.resultBlock}>
                     <Text style={styles.contentLabel}>Publishing results</Text>
@@ -665,41 +649,83 @@ export default function PostsScreen({
                   </View>
                 ) : null}
                 {deleteIssue?.postId === post.id ? (
-                  <>
-                    <Notice tone={deleteIssue.allowLocalOnly ? "warning" : "error"}>
-                      {deleteIssue.message}
-                    </Notice>
-                    {deleteIssue.allowLocalOnly ? (
-                      <SecondaryButton
-                        disabled={deletingId === post.id}
-                        label="Remove from SocialSync only"
-                        onPress={() => void deletePost(post, false)}
-                      />
-                    ) : null}
-                  </>
+                  <Notice tone={deleteIssue.allowLocalOnly ? "warning" : "error"}>
+                    {deleteIssue.message}
+                  </Notice>
                 ) : null}
-                {post.status === "publishing" ? (
-                  <Text style={styles.deleteHint}>
-                    Deletion is unavailable while publishing is in progress.
-                  </Text>
-                ) : (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: deletingId === post.id }}
-                    disabled={deletingId === post.id}
-                    onPress={() => confirmDelete(post)}
-                    style={({ pressed }) => [
-                      styles.deleteButton,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    {deletingId === post.id ? (
-                      <ActivityIndicator size="small" color={colors.red} />
-                    ) : (
-                      <Text style={styles.deleteText}>Delete post</Text>
-                    )}
-                  </Pressable>
-                )}
+                <View style={styles.postActions}>
+                  {post.platformContent.length > 1 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: channelCaptionsExpanded }}
+                      onPress={() => toggleCaption(`${post.id}-channels`)}
+                      style={({ pressed }) => [
+                        styles.moreChannelsButton,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Ionicons
+                        name={
+                          channelCaptionsExpanded
+                            ? "chevron-up"
+                            : "chevron-down"
+                        }
+                        size={14}
+                        color={colors.primary}
+                      />
+                      <Text style={styles.moreText}>
+                        {channelCaptionsExpanded
+                          ? "Hide captions"
+                          : `View ${post.platformContent.length - 1} more ${
+                              post.platformContent.length === 2
+                                ? "caption"
+                                : "captions"
+                            }`}
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <View style={styles.postActionSpacer} />
+                  )}
+                  {deleteIssue?.postId === post.id &&
+                  deleteIssue.allowLocalOnly ? (
+                    <SecondaryButton
+                      disabled={deletingId === post.id}
+                      icon="remove-circle-outline"
+                      label="Remove from SocialSync only"
+                      onPress={() => void deletePost(post, false)}
+                      style={styles.localDeleteButton}
+                    />
+                  ) : null}
+                  {post.status === "publishing" ? (
+                    <Text style={styles.deleteHint}>
+                      Deletion unavailable while publishing.
+                    </Text>
+                  ) : (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: deletingId === post.id }}
+                      disabled={deletingId === post.id}
+                      onPress={() => confirmDelete(post)}
+                      style={({ pressed }) => [
+                        styles.deleteButton,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      {deletingId === post.id ? (
+                        <ActivityIndicator size="small" color={colors.red} />
+                      ) : (
+                        <Ionicons
+                          name="trash-outline"
+                          size={15}
+                          color={colors.red}
+                        />
+                      )}
+                      <Text style={styles.deleteText}>
+                        {deletingId === post.id ? "Deleting..." : "Delete post"}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
               </Card>
             );
           })}
@@ -995,10 +1021,14 @@ function createStyles(colors: ThemeColors, mode: ThemeMode) {
   previewCaption: { color: colors.ink, fontSize: 12, lineHeight: 16 },
   moreButton: { alignSelf: "flex-start", paddingVertical: 2 },
   moreChannelsButton: {
-    alignSelf: "flex-start",
-    minHeight: 30,
-    justifyContent: "center",
-    paddingRight: 8,
+    minHeight: 36,
+    maxWidth: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderRadius: 11,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 10,
   },
   moreText: { color: colors.purple, fontSize: 11, fontWeight: "700" },
   platforms: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
@@ -1024,15 +1054,42 @@ function createStyles(colors: ThemeColors, mode: ThemeMode) {
   resultSuccess: { color: colors.green },
   resultFailed: { color: colors.red },
   resultError: { color: colors.muted, fontSize: 11, lineHeight: 16 },
-  deleteHint: { color: colors.muted, fontSize: 11, lineHeight: 16 },
+  postActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingTop: 10,
+  },
+  postActionSpacer: { flex: 1, minWidth: 8 },
+  deleteHint: {
+    flexShrink: 1,
+    color: colors.muted,
+    fontSize: 11,
+    lineHeight: 16,
+  },
   deleteButton: {
-    minHeight: 34,
-    alignSelf: "stretch",
+    minHeight: 36,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 5,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.dangerSoft,
+    borderRadius: 11,
+    backgroundColor: colors.dangerSoft,
+    paddingHorizontal: 12,
   },
-  deleteText: { color: colors.red, fontSize: 11, fontWeight: "600" },
+  localDeleteButton: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minHeight: 36,
+    paddingHorizontal: 10,
+  },
+  deleteText: { color: colors.red, fontSize: 11, fontWeight: "700" },
   pressed: { opacity: 0.8 },
   });
 }

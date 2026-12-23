@@ -28,7 +28,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "SocialSync needs photo library access so you can create posts.",
+          "photosPermission": "SocialSync needs photo library access to create posts and choose a profile photo.",
           "microphonePermission": false
         }
       ],

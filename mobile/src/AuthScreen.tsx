@@ -194,6 +194,9 @@ function createStyles(colors: ThemeColors) {
     paddingHorizontal: 24,
     paddingVertical: 36,
     backgroundColor: colors.background,
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
   },
   brandMark: {
     width: 44,

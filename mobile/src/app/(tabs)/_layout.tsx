@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -22,7 +23,7 @@ import {
 } from "../../api";
 import { Notice } from "../../ui";
 import { useTheme } from "../../ThemeContext";
-import type { ThemeColors, ThemeMode } from "../../theme";
+import type { ThemeColors } from "../../theme";
 
 type SessionState = "checking" | "ready" | "expired" | "error";
 
@@ -38,8 +39,8 @@ function initials(name: string) {
 
 function WorkspaceTabs() {
   const insets = useSafeAreaInsets();
-  const { colors, mode } = useTheme();
-  const styles = useMemo(() => createStyles(colors, mode), [colors, mode]);
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const {
     profiles,
     personalAccountCount,
@@ -191,109 +192,181 @@ function WorkspaceTabs() {
         transparent
         visible={showProfiles}
       >
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setShowProfiles(false)}
-          style={styles.modalBackdrop}
-        >
+        <View style={styles.modalBackdrop}>
           <Pressable
-            onPress={(event) => event.stopPropagation()}
-            style={[
-              styles.profileSheet,
-              { paddingBottom: Math.max(insets.bottom, 16) },
-            ]}
-          >
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Switch workspace</Text>
-            {profiles.map((profile) => {
-              const selected = profile.id === profileId;
-              return (
+            accessibilityRole="button"
+            accessibilityLabel="Close workspace selector"
+            onPress={() => setShowProfiles(false)}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.modalContent}>
+            <View style={styles.profileSheet}>
+              <View style={styles.sheetHeading}>
+                <View style={styles.sheetTitleGroup}>
+                  <Text style={styles.sheetEyebrow}>WORKSPACES</Text>
+                  <Text style={styles.sheetTitle}>Switch workspace</Text>
+                  <Text style={styles.sheetSubtitle}>
+                    Choose where you want to work.
+                  </Text>
+                </View>
                 <Pressable
-                  key={profile.id}
                   accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    void selectProfile(profile.id);
-                    setShowProfiles(false);
-                  }}
-                  style={[styles.workspaceRow, selected && styles.workspaceSelected]}
+                  accessibilityLabel="Close workspace selector"
+                  onPress={() => setShowProfiles(false)}
+                  style={styles.sheetClose}
                 >
-                  <View style={styles.workspaceAvatar}>
-                    <Text style={styles.workspaceAvatarText}>
-                      {initials(profile.name)}
-                    </Text>
-                  </View>
-                  <View style={styles.workspaceInfo}>
-                    <Text style={styles.workspaceName}>{profile.name}</Text>
-                    <Text style={styles.workspaceMeta}>
-                      {profile.accountCount} connected account
-                      {profile.accountCount === 1 ? "" : "s"}
-                    </Text>
-                  </View>
-                  {selected ? <Text style={styles.selectedCheck}>✓</Text> : null}
+                  <Ionicons name="close" size={18} color={colors.mutedStrong} />
                 </Pressable>
-              );
-            })}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: profileId === null }}
-              onPress={() => {
-                void selectProfile(null);
-                setShowProfiles(false);
-              }}
-              style={[
-                styles.workspaceRow,
-                profileId === null && styles.workspaceSelected,
-              ]}
-            >
-              <View style={styles.workspaceAvatar}>
-                <Text style={styles.workspaceAvatarText}>P</Text>
               </View>
-              <View style={styles.workspaceInfo}>
-                <Text style={styles.workspaceName}>Personal account</Text>
-                <Text style={styles.workspaceMeta}>
-                  {personalAccountCount} connected account
-                  {personalAccountCount === 1 ? "" : "s"}
-                </Text>
-              </View>
-              {profileId === null ? (
-                <Text style={styles.selectedCheck}>✓</Text>
-              ) : null}
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setShowProfiles(false);
-                router.push({
-                  pathname: "/(tabs)/profile",
-                  params: { createWorkspace: "true" },
-                });
-              }}
-              style={({ pressed }) => [
-                styles.createProfileButton,
-                pressed && styles.profileActionPressed,
-              ]}
-            >
-              <Text style={styles.createProfileGlyph}>＋</Text>
-              <Text style={styles.createProfileText}>Create new profile</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setShowProfiles(false)}
-              style={styles.closeSheet}
-            >
-              <Text style={styles.closeSheetText}>Done</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
+              <ScrollView
+                contentContainerStyle={styles.workspaceListContent}
+                showsVerticalScrollIndicator={false}
+                style={styles.workspaceList}
+              >
+                <Text style={styles.workspaceListLabel}>YOUR WORKSPACES</Text>
+                <View style={styles.workspaceListGroup}>
+                  {profiles.map((profile) => {
+                    const selected = profile.id === profileId;
+                    return (
+                      <Pressable
+                        key={profile.id}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() => {
+                          void selectProfile(profile.id);
+                          setShowProfiles(false);
+                        }}
+                        style={[
+                          styles.workspaceRow,
+                          styles.workspaceRowDivider,
+                          selected && styles.workspaceSelected,
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.workspaceAvatar,
+                            selected && styles.workspaceAvatarSelected,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.workspaceAvatarText,
+                              selected && styles.workspaceAvatarTextSelected,
+                            ]}
+                          >
+                            {initials(profile.name)}
+                          </Text>
+                        </View>
+                        <View style={styles.workspaceInfo}>
+                          <Text numberOfLines={1} style={styles.workspaceName}>
+                            {profile.name}
+                          </Text>
+                          <Text style={styles.workspaceMeta}>
+                            {profile.accountCount} connected account
+                            {profile.accountCount === 1 ? "" : "s"}
+                          </Text>
+                        </View>
+                        {selected ? (
+                          <Ionicons
+                            name="checkmark-circle"
+                            size={20}
+                            color={colors.primary}
+                          />
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: profileId === null }}
+                    onPress={() => {
+                      void selectProfile(null);
+                      setShowProfiles(false);
+                    }}
+                    style={[
+                      styles.workspaceRow,
+                      profileId === null && styles.workspaceSelected,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.workspaceAvatar,
+                        profileId === null && styles.workspaceAvatarSelected,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.workspaceAvatarText,
+                          profileId === null &&
+                            styles.workspaceAvatarTextSelected,
+                        ]}
+                      >
+                        P
+                      </Text>
+                    </View>
+                    <View style={styles.workspaceInfo}>
+                      <Text style={styles.workspaceName}>Personal account</Text>
+                      <Text style={styles.workspaceMeta}>
+                        {personalAccountCount} connected account
+                        {personalAccountCount === 1 ? "" : "s"}
+                      </Text>
+                    </View>
+                    {profileId === null ? (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={20}
+                        color={colors.primary}
+                      />
+                    ) : null}
+                  </Pressable>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setShowProfiles(false);
+                    router.push({
+                      pathname: "/(tabs)/profile",
+                      params: { createWorkspace: "true" },
+                    });
+                  }}
+                  style={({ pressed }) => [
+                    styles.createProfileButton,
+                    pressed && styles.profileActionPressed,
+                  ]}
+                >
+                  <View style={styles.createProfileIcon}>
+                    <Ionicons
+                      name="add"
+                      size={18}
+                      color={colors.primary}
+                    />
+                  </View>
+                  <View style={styles.createProfileCopy}>
+                    <Text style={styles.createProfileText}>
+                      Create a workspace
+                    </Text>
+                    <Text style={styles.createProfileDetail}>
+                      Add a new client or brand
+                    </Text>
+                  </View>
+                  <Ionicons
+                    name="arrow-forward"
+                    size={16}
+                    color={colors.primary}
+                  />
+                </Pressable>
+              </ScrollView>
+            </View>
+          </View>
+        </View>
       </Modal>
     </SafeAreaView>
   );
 }
 
 function TabsLayoutContent() {
-  const { colors, mode } = useTheme();
-  const styles = useMemo(() => createStyles(colors, mode), [colors, mode]);
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [session, setSession] = useState<SessionState>("checking");
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
@@ -377,7 +450,7 @@ export default function TabsLayout() {
   return <TabsLayoutContent />;
 }
 
-function createStyles(colors: ThemeColors, mode: ThemeMode) {
+function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
   loading: {
@@ -463,82 +536,129 @@ function createStyles(colors: ThemeColors, mode: ThemeMode) {
   createTabIconFocused: { backgroundColor: colors.primary },
   modalBackdrop: {
     flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(25, 23, 42, 0.42)",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(25, 23, 42, 0.56)",
+  },
+  modalContent: {
+    flex: 1,
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 20,
   },
   profileSheet: {
-    gap: 10,
-    borderTopLeftRadius: 25,
-    borderTopRightRadius: 25,
-    backgroundColor: colors.background,
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 16,
-  },
-  sheetHandle: {
-    width: 38,
-    height: 4,
-    alignSelf: "center",
-    borderRadius: 3,
-    backgroundColor: colors.line,
-    marginBottom: 5,
-  },
-  sheetTitle: {
-    color: colors.ink,
-    fontSize: 18,
-    fontWeight: "800",
-    marginBottom: 3,
-  },
-  workspaceRow: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
-    borderRadius: 14,
+    width: "100%",
+    maxWidth: 480,
+    maxHeight: "85%",
     borderWidth: 1,
     borderColor: colors.line,
+    borderRadius: 24,
     backgroundColor: colors.surface,
-    paddingHorizontal: 11,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 18,
+  },
+  sheetHeading: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 14,
+    marginBottom: 15,
+  },
+  sheetTitleGroup: { flex: 1, gap: 3 },
+  sheetEyebrow: {
+    color: colors.primary,
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 1,
+  },
+  sheetTitle: { color: colors.ink, fontSize: 19, fontWeight: "800" },
+  sheetSubtitle: { color: colors.mutedStrong, fontSize: 12, lineHeight: 17 },
+  sheetClose: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 12,
+    backgroundColor: colors.background,
+  },
+  workspaceList: { flexGrow: 0, flexShrink: 1 },
+  workspaceListContent: { gap: 10, paddingBottom: 2 },
+  workspaceListLabel: {
+    color: colors.muted,
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+  },
+  workspaceListGroup: {
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+  },
+  workspaceRow: {
+    minHeight: 60,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  workspaceRowDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
   },
   workspaceSelected: {
-    borderColor: mode === "dark" ? colors.primary : "#B7A9FF",
+    borderLeftWidth: 3,
+    borderLeftColor: colors.primary,
     backgroundColor: colors.primarySoft,
   },
   createProfileButton: {
-    minHeight: 44,
+    minHeight: 60,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 13,
-    backgroundColor: colors.purpleLight,
-    marginTop: 2,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
+    backgroundColor: colors.background,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   profileActionPressed: { opacity: 0.75 },
-  createProfileGlyph: { color: colors.purple, fontSize: 17, fontWeight: "700" },
-  createProfileText: { color: colors.purple, fontSize: 12, fontWeight: "700" },
+  createProfileIcon: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 11,
+    backgroundColor: colors.primarySoft,
+  },
+  createProfileCopy: { flex: 1, gap: 2 },
+  createProfileText: { color: colors.ink, fontSize: 13, fontWeight: "800" },
+  createProfileDetail: { color: colors.muted, fontSize: 10 },
   workspaceAvatar: {
     width: 36,
     height: 36,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 12,
-    backgroundColor: colors.purpleLight,
+    backgroundColor: colors.background,
   },
-  workspaceAvatarText: { color: colors.purple, fontSize: 11, fontWeight: "800" },
-  workspaceInfo: { flex: 1, gap: 3 },
+  workspaceAvatarSelected: { backgroundColor: colors.primary },
+  workspaceAvatarText: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: "800",
+  },
+  workspaceAvatarTextSelected: { color: "#FFFFFF" },
+  workspaceInfo: { flex: 1, minWidth: 0, gap: 3 },
   workspaceName: { color: colors.ink, fontSize: 13, fontWeight: "700" },
   workspaceMeta: { color: colors.muted, fontSize: 10 },
-  selectedCheck: { color: colors.purple, fontSize: 17, fontWeight: "800" },
-  closeSheet: {
-    minHeight: 45,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 13,
-    backgroundColor: mode === "dark" ? colors.primary : "#19172A",
-    marginTop: 4,
-  },
-  closeSheetText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
   errorScreen: {
     flex: 1,
     justifyContent: "center",

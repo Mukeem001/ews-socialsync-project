@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import * as WebBrowser from "expo-web-browser";
+import { useLayout } from "./layout";
 import { apiRequest, getBackendUrl, responseError } from "./api";
 import { PlatformLogo } from "./PlatformLogo";
 import type { Platform } from "./types";
@@ -21,15 +22,31 @@ import {
   Card,
   Notice,
   PrimaryButton,
-  ScreenTitle,
   useUiStyles,
 } from "./ui";
 import { useTheme } from "./ThemeContext";
 import type { ThemeColors, ThemeMode } from "./theme";
 
 const mobileOAuthRedirectUrl = "socialsync:///oauth";
-const oauthPlatforms = ["Facebook", "Instagram", "Threads"] as const;
-type OAuthPlatform = (typeof oauthPlatforms)[number];
+const accountCards = [
+  {
+    platform: "Facebook",
+    description: "Connect pages & group communities",
+  },
+  {
+    platform: "Instagram",
+    description: "Business & Creator accounts",
+  },
+  {
+    platform: "Threads",
+    description: "Share posts & text threads instantly",
+  },
+  {
+    platform: "LinkedIn",
+    description: "Not available yet · Company & Personal",
+  },
+] as const;
+type OAuthPlatform = "Facebook" | "Instagram" | "Threads";
 type OAuthStatus = "connected" | "cancelled" | "failed" | "select";
 type AccountStatus = "connected" | "expired" | "revoked";
 
@@ -144,6 +161,7 @@ export default function SocialAccountsScreen({
   const { colors, mode } = useTheme();
   const styles = useMemo(() => createStyles(colors, mode), [colors, mode]);
   const uiStyles = useUiStyles();
+  const { width } = useLayout();
   const params = useLocalSearchParams<{
     socialConnect?: string | string[];
     platform?: string | string[];
@@ -529,6 +547,14 @@ export default function SocialAccountsScreen({
   const connectedCount = accounts.filter(
     (account) => account.status === "connected",
   ).length;
+  const activePlatformCount = new Set(
+    accounts
+      .filter((account) => account.status === "connected")
+      .map((account) => account.platform),
+  ).size;
+  const setupProgress = Math.round(
+    (activePlatformCount / accountCards.length) * 100,
+  );
 
   return (
     <ScrollView
@@ -541,25 +567,30 @@ export default function SocialAccountsScreen({
         />
       }
     >
-      <ScreenTitle
-        eyebrow="Channels"
-        title="Social accounts"
-        detail="Connect and manage the channels you publish to."
-      />
       <LinearGradient
-        colors={["#7254FF", "#4B2BCB"]}
+        colors={["#FFFFFF", "#FBFAFF"]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.summaryCard}
       >
-        <View style={styles.summaryIcon}>
-          <Ionicons name="share-social" size={21} color="#FFFFFF" />
+        <View style={styles.summaryTopline}>
+          <Text style={styles.summaryEyebrow}>ACCOUNT OVERVIEW</Text>
+          <View style={styles.progressBadge}>
+            <Text style={styles.progressText}>{setupProgress}% setup</Text>
+          </View>
         </View>
-        <View style={styles.summaryCopy}>
-          <Text style={styles.summaryTitle}>
-            {connectedCount} connected channel{connectedCount === 1 ? "" : "s"}
-          </Text>
-          <Text style={styles.summaryDetail}>Your publishing channels, all in one place.</Text>
+        <View style={styles.summaryMain}>
+          <View style={styles.summaryCountBadge}>
+            <Text style={styles.summaryCount}>{connectedCount}</Text>
+          </View>
+          <View style={styles.summaryCopy}>
+            <Text style={styles.summaryTitle}>
+              Connected {connectedCount === 1 ? "account" : "accounts"}
+            </Text>
+            <Text style={styles.summaryDetail}>
+              {activePlatformCount} of {accountCards.length} platforms active
+            </Text>
+          </View>
         </View>
       </LinearGradient>
       {error ? <Notice tone="error">{error}</Notice> : null}
@@ -642,135 +673,230 @@ export default function SocialAccountsScreen({
         </Card>
       ) : null}
 
-      <Card style={styles.accountsCard}>
-        <View style={styles.headingRow}>
-          <Text style={styles.sectionTitle}>Connected accounts</Text>
+      <View style={styles.accountsGroup}>
+        <View style={styles.refreshToolbar}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Refresh connected account status"
             disabled={busy || refreshing}
             onPress={() => void loadAccounts(true)}
             style={styles.refreshButton}
           >
-            <Text style={styles.refreshText}>Refresh</Text>
+            <Ionicons name="sync-outline" size={16} color={colors.mutedStrong} />
+            {width >= 340 ? (
+              <Text style={styles.refreshText}>
+                {width < 420 ? "Refresh" : "Refresh Status"}
+              </Text>
+            ) : null}
           </Pressable>
         </View>
+        <Card
+          style={[
+            styles.accountsCard,
+            width < 360 && styles.accountsCardCompact,
+          ]}
+        >
+          <View style={styles.headingTitleGroup}>
+            <View style={styles.headingDot} />
+            <Text style={styles.sectionTitle}>Connected Accounts</Text>
+          </View>
         {busy && accounts.length === 0 ? (
           <View style={styles.inlineLoading}>
             <ActivityIndicator color={colors.purple} />
             <Text style={styles.mutedSmall}>Loading accounts…</Text>
           </View>
-        ) : accounts.length === 0 ? (
-          <Text style={styles.emptyText}>
-            No accounts connected yet. Connect a channel below to get started.
-          </Text>
-        ) : (
-          accounts.map((account) => {
-            const label =
-              account.platform === "Instagram" || account.platform === "Threads"
-                ? account.username
-                  ? `@${account.username.replace(/^@/, "")}`
-                  : account.displayName
-                : account.displayName;
-            return (
-              <View key={account.id} style={styles.accountRow}>
-                <PlatformLogo platform={account.platform} size={38} />
-                <View style={styles.accountInfo}>
-                  <Text numberOfLines={1} style={styles.accountName}>
-                    {label || account.platform}
-                  </Text>
-                  <Text style={styles.accountPlatform}>{account.platform}</Text>
-                </View>
-                <View style={styles.accountActions}>
-                  <Text
-                    style={[
-                      styles.accountStatus,
-                      account.status === "connected"
-                        ? styles.connected
-                        : styles.needsAction,
-                    ]}
-                  >
-                    {account.status === "connected" ? "Connected" : account.status}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Disconnect ${label || account.platform}`}
-                    disabled={disconnectingId === account.id}
-                    onPress={() => disconnectAccount(account)}
-                    style={styles.disconnectButton}
-                  >
-                    {disconnectingId === account.id ? (
-                      <ActivityIndicator size="small" color={colors.red} />
-                    ) : (
-                      <Text style={styles.disconnectText}>Remove</Text>
-                    )}
-                  </Pressable>
-                </View>
+        ) : null}
+        {!busy && accounts.length === 0 ? (
+          <View
+            style={[
+              styles.emptyConnected,
+              width < 380 && styles.emptyConnectedCompact,
+            ]}
+          >
+            <View
+              style={[
+                styles.constellation,
+                width < 380 && styles.constellationCompact,
+              ]}
+            >
+              <View style={styles.constellationOrbit} />
+              <View style={styles.constellationOrbitSmall} />
+              <View style={styles.constellationCore} />
+              <View style={[styles.constellationLogo, styles.constellationFacebook]}>
+                <PlatformLogo platform="Facebook" size={24} />
               </View>
-            );
-          })
-        )}
-      </Card>
-
-      <View style={styles.connectSection}>
-        <Text style={styles.sectionTitle}>Connect a channel</Text>
-        {oauthPlatforms.map((platform) => {
+              <View style={[styles.constellationLogo, styles.constellationInstagram]}>
+                <PlatformLogo platform="Instagram" size={24} />
+              </View>
+              <View style={[styles.constellationLogo, styles.constellationThreads]}>
+                <PlatformLogo platform="Threads" size={24} />
+              </View>
+              <View style={[styles.constellationLogo, styles.constellationLinkedIn]}>
+                <PlatformLogo platform="LinkedIn" size={24} />
+              </View>
+            </View>
+            <View style={styles.emptyCopy}>
+              <Text style={styles.emptyTitle}>No accounts connected yet</Text>
+              <Text style={styles.emptyText}>
+                Connect an account here to unlock publishing &amp; unified analytics.
+              </Text>
+            </View>
+          </View>
+        ) : null}
+        {accountCards.map(({ platform, description }, index) => {
+          const canConnect = platform !== "LinkedIn";
           const platformAccounts = accounts.filter(
             (account) => account.platform === platform,
           );
-          const hasAccount = platformAccounts.length > 0;
+          const compactLayout = width < 350;
+          const isConnecting =
+            canConnect && connectingPlatform === platform;
           const actionLabel =
-            connectingPlatform === platform
+            isConnecting
               ? "Connecting…"
-              : hasAccount
+              : platformAccounts.length > 0
                 ? platform === "Facebook"
                   ? "Add / refresh"
                   : "Reconnect"
                 : "Connect";
-          return (
+          const actionControl = canConnect ? (
             <Pressable
-              key={platform}
               accessibilityRole="button"
+              accessibilityLabel={`${actionLabel} ${platform}`}
               accessibilityState={{
                 disabled: connectingPlatform !== null || busy,
               }}
               disabled={connectingPlatform !== null || busy}
               onPress={() => void connectAccount(platform)}
               style={({ pressed }) => [
-                styles.connectCard,
-                pressed && connectingPlatform === null && styles.pressed,
+                styles.connectActionPill,
+                compactLayout && styles.connectActionPillCompact,
+                pressed && styles.pressedButton,
                 (connectingPlatform !== null || busy) && styles.disabled,
               ]}
             >
-              <PlatformLogo platform={platform} size={38} />
-              <View style={styles.connectInfo}>
-                <Text style={styles.connectTitle}>{platform}</Text>
-                <Text style={styles.mutedSmall}>
-                  {platform === "Facebook"
-                    ? "Choose Facebook Pages"
-                    : platform === "Instagram"
-                      ? "Business or Creator account"
-                      : "Connect your Threads profile"}
-                </Text>
-              </View>
-              {connectingPlatform === platform ? (
-                <ActivityIndicator size="small" color={colors.purple} />
+              {isConnecting ? (
+                <>
+                  <ActivityIndicator size="small" color={colors.primary} />
+                  <Text style={styles.connectActionText}>Connecting…</Text>
+                </>
               ) : (
-                <Text style={styles.connectAction}>{actionLabel} ›</Text>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.connectActionText,
+                    compactLayout && styles.connectActionTextCompact,
+                  ]}
+                >
+                  {actionLabel}
+                </Text>
               )}
             </Pressable>
+          ) : (
+            <View style={styles.soonBadge}>
+              <Text style={styles.soonText}>Soon</Text>
+            </View>
+          );
+          return (
+            <View
+              key={platform}
+              style={[
+                styles.platformSection,
+                index > 0 && styles.platformDivider,
+              ]}
+            >
+              <View style={styles.connectCardHeader}>
+                <PlatformLogo platform={platform} size={width < 350 ? 38 : 42} />
+                <View style={styles.connectInfo}>
+                  <Text style={styles.connectTitle}>{platform}</Text>
+                  <Text style={styles.channelDescription}>{description}</Text>
+                </View>
+                <View
+                  style={[
+                    styles.channelActions,
+                    compactLayout && styles.channelActionsCompact,
+                  ]}
+                >
+                  {actionControl}
+                </View>
+              </View>
+              {platformAccounts.map((account) => {
+                const label =
+                  account.platform === "Instagram" ||
+                  account.platform === "Threads"
+                    ? account.username
+                      ? `@${account.username.replace(/^@/, "")}`
+                      : account.displayName
+                    : account.displayName;
+                return (
+                  <View
+                    key={account.id}
+                    style={[
+                      styles.connectedAccountRow,
+                      compactLayout && styles.connectedAccountRowCompact,
+                    ]}
+                  >
+                    <View style={styles.connectedAccountInfo}>
+                      <Text numberOfLines={1} style={styles.accountName}>
+                        {label || account.platform}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.accountStatus,
+                          account.status === "connected"
+                            ? styles.connected
+                            : styles.needsAction,
+                        ]}
+                      >
+                        {account.status === "connected"
+                          ? "Connected"
+                          : account.status}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.accountActionColumn,
+                        compactLayout && styles.accountActionColumnCompact,
+                      ]}
+                    >
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Disconnect ${label || account.platform}`}
+                        accessibilityState={{
+                          disabled: disconnectingId === account.id,
+                        }}
+                        disabled={disconnectingId === account.id}
+                        hitSlop={6}
+                        onPress={() => disconnectAccount(account)}
+                        style={({ pressed }) => [
+                          styles.disconnectButton,
+                          pressed && styles.pressedButton,
+                        ]}
+                      >
+                        {disconnectingId === account.id ? (
+                          <ActivityIndicator size="small" color={colors.red} />
+                        ) : (
+                          <Ionicons
+                            name="trash-outline"
+                            size={16}
+                            color={colors.red}
+                          />
+                        )}
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
           );
         })}
-        <View style={[styles.connectCard, styles.unavailableCard]}>
-          <PlatformLogo platform="LinkedIn" size={38} />
-          <View style={styles.connectInfo}>
-            <Text style={styles.connectTitle}>LinkedIn</Text>
-            <Text style={styles.mutedSmall}>Not available yet</Text>
-          </View>
-          <Text style={styles.unavailableLabel}>Soon</Text>
+        <View style={styles.securityNotice}>
+          <Ionicons name="lock-closed" size={14} color={colors.mutedStrong} />
+          <Text style={styles.securityNote}>
+            Secure OAuth Connection · SocialSync never stores your passwords
+          </Text>
         </View>
-        <Text style={styles.securityNote}>
-          Sign in securely with the platform. SocialSync never asks for your social password.
-        </Text>
+        </Card>
       </View>
     </ScrollView>
   );
@@ -780,28 +906,65 @@ function createStyles(colors: ThemeColors, mode: ThemeMode) {
   return StyleSheet.create({
   summaryCard: {
     overflow: "hidden",
-    minHeight: 82,
+    gap: 9,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    shadowColor: "#4933A4",
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 1,
+  },
+  summaryTopline: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    borderWidth: 1,
-    borderColor: "#7254FF",
-    borderRadius: 20,
-    backgroundColor: colors.primary,
-    paddingHorizontal: 15,
-    paddingVertical: 13,
+    justifyContent: "space-between",
   },
-  summaryIcon: {
-    width: 46,
-    height: 46,
+  summaryEyebrow: {
+    color: colors.mutedStrong,
+    fontSize: 9,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+  },
+  summaryMain: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  summaryCountBadge: {
+    width: 38,
+    height: 38,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.16)",
+    borderRadius: 13,
+    backgroundColor: colors.primarySoft,
   },
-  summaryCopy: { flex: 1, gap: 4 },
-  summaryTitle: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
-  summaryDetail: { color: "#E3DDFF", fontSize: 11 },
+  summaryCount: {
+    color: colors.primaryDark,
+    fontSize: 17,
+    fontWeight: "800",
+  },
+  summaryCopy: { flex: 1, minWidth: 0, gap: 2 },
+  summaryTitle: {
+    color: colors.ink,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "800",
+  },
+  summaryDetail: { color: colors.mutedStrong, fontSize: 10, lineHeight: 14 },
+  progressBadge: {
+    minHeight: 24,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.primarySoft,
+    borderRadius: 12,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 8,
+  },
+  progressText: { color: colors.primaryDark, fontSize: 9, fontWeight: "700" },
   selectionCard: { gap: 10 },
   selectionHeader: {
     flexDirection: "row",
@@ -856,53 +1019,217 @@ function createStyles(colors: ThemeColors, mode: ThemeMode) {
   checkmark: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
   pageNameWrap: { flex: 1, gap: 1 },
   pageName: { color: colors.ink, fontSize: 12, fontWeight: "600" },
-  accountsCard: { gap: 11 },
-  headingRow: {
+  accountsCard: {
+    gap: 0,
+    padding: 16,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    borderColor: colors.line,
+  },
+  accountsCardCompact: { padding: 12 },
+  accountsGroup: { gap: 8 },
+  refreshToolbar: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
   },
-  refreshButton: { paddingHorizontal: 7, paddingVertical: 5 },
-  refreshText: { color: colors.purple, fontSize: 12, fontWeight: "700" },
+  headingTitleGroup: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
+  headingDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.6,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  refreshButton: {
+    minHeight: 34,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 10,
+    backgroundColor: colors.background,
+    paddingHorizontal: 9,
+  },
+  refreshText: { color: colors.ink, fontSize: 10, fontWeight: "600" },
   emptyText: { color: colors.muted, fontSize: 12, lineHeight: 18 },
-  accountRow: {
-    minHeight: 62,
+  emptyConnected: {
+    minHeight: 82,
     flexDirection: "row",
     alignItems: "center",
-    gap: 11,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-    paddingTop: 12,
+    gap: 12,
+    paddingTop: 1,
   },
-  accountInfo: { flex: 1, gap: 2 },
+  emptyConnectedCompact: { gap: 8 },
+  constellation: {
+    position: "relative",
+    width: 118,
+    height: 90,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  constellationCompact: { width: 94, height: 78 },
+  constellationOrbit: {
+    position: "absolute",
+    width: 94,
+    height: 54,
+    borderWidth: 1,
+    borderColor: "#C9B8FF",
+    borderRadius: 50,
+    transform: [{ rotate: "-23deg" }],
+  },
+  constellationOrbitSmall: {
+    position: "absolute",
+    width: 64,
+    height: 34,
+    borderWidth: 1,
+    borderColor: "#DDD2FF",
+    borderRadius: 36,
+    transform: [{ rotate: "22deg" }],
+  },
+  constellationCore: {
+    width: 30,
+    height: 30,
+    borderWidth: 1,
+    borderColor: "#B7A1FF",
+    borderRadius: 10,
+    backgroundColor: "#F5F0FF",
+  },
+  constellationLogo: {
+    position: "absolute",
+    padding: 3,
+    borderRadius: 8,
+    backgroundColor: colors.surface,
+    shadowColor: "#41317A",
+    shadowOpacity: 0.15,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  constellationFacebook: { top: 0, right: 20 },
+  constellationInstagram: { top: 31, right: 1 },
+  constellationThreads: { bottom: 0, left: 34 },
+  constellationLinkedIn: { top: 33, left: 0 },
+  emptyCopy: { flex: 1, minWidth: 0, gap: 4 },
+  emptyTitle: { color: colors.ink, fontSize: 15, fontWeight: "700" },
   accountName: { color: colors.ink, fontSize: 13, fontWeight: "700" },
-  accountPlatform: { color: colors.mutedStrong, fontSize: 11 },
-  accountActions: { alignItems: "flex-end", gap: 5 },
   accountStatus: { fontSize: 10, fontWeight: "600", textTransform: "capitalize" },
   connected: { color: colors.green },
   needsAction: { color: colors.amber },
-  disconnectButton: { minHeight: 24, justifyContent: "center", paddingHorizontal: 4 },
-  disconnectText: { color: colors.red, fontSize: 10, fontWeight: "600" },
-  connectSection: { gap: 9 },
-  connectCard: {
-    minHeight: 70,
+  disconnectButton: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 11,
+    backgroundColor: colors.dangerSoft,
+  },
+  platformSection: {
+    gap: 5,
+    paddingVertical: 13,
+  },
+  platformDivider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  connectCardHeader: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
+  },
+  connectInfo: { flex: 1, minWidth: 0, gap: 3 },
+  connectTitle: { color: colors.ink, fontSize: 15, fontWeight: "800" },
+  channelDescription: { color: colors.mutedStrong, fontSize: 12, lineHeight: 17 },
+  channelActions: {
+    width: 100,
+    flexDirection: "row",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  channelActionsCompact: { width: 86 },
+  connectActionPill: {
+    width: "100%",
+    minHeight: 34,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    borderWidth: 1,
+    borderColor: colors.primarySoft,
+    borderRadius: 12,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 9,
+  },
+  connectActionPillCompact: {
+    minHeight: 32,
+    paddingHorizontal: 7,
+  },
+  connectActionText: {
+    flexShrink: 1,
+    textAlign: "center",
+    color: colors.primaryDark,
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  connectActionTextCompact: { fontSize: 9 },
+  pressedButton: { opacity: 0.76 },
+  connectedAccountRow: {
+    minHeight: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingLeft: 52,
+    paddingVertical: 4,
+  },
+  connectedAccountRowCompact: { paddingLeft: 48 },
+  connectedAccountInfo: { flex: 1, minWidth: 0, gap: 3 },
+  accountActionColumn: {
+    width: 100,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  accountActionColumnCompact: { width: 86 },
+  soonBadge: {
+    borderRadius: 15,
+    backgroundColor: "rgba(255,255,255,0.82)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  soonText: { color: "#6E51B6", fontSize: 10, fontWeight: "700" },
+  securityNotice: {
+    alignSelf: "center",
+    maxWidth: "100%",
+    minHeight: 34,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 18,
+    borderRadius: 20,
     backgroundColor: colors.surface,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    shadowColor: "#34256C",
+    shadowOpacity: 0.07,
+    shadowRadius: 7,
+    elevation: 1,
   },
-  connectInfo: { flex: 1, gap: 2 },
-  connectTitle: { color: colors.ink, fontSize: 13, fontWeight: "800" },
-  connectAction: { color: colors.purple, fontSize: 11, fontWeight: "800" },
-  unavailableCard: { opacity: 0.62 },
-  unavailableLabel: { color: colors.muted, fontSize: 10, fontWeight: "700" },
-  securityNote: { color: colors.mutedStrong, fontSize: 11, lineHeight: 17, paddingTop: 2 },
-  pressed: { backgroundColor: colors.purpleLight },
+  securityNote: {
+    flexShrink: 1,
+    color: colors.mutedStrong,
+    fontSize: 9,
+    lineHeight: 14,
+    textAlign: "center",
+  },
+  pressed: { opacity: 0.86 },
   disabled: { opacity: 0.55 },
   });
 }

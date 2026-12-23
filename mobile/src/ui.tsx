@@ -8,6 +8,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { useLayout } from "./layout";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radius, shadow, type ThemeColors, type ThemeMode } from "./theme";
 import { useTheme } from "./ThemeContext";
@@ -171,16 +172,20 @@ export function SectionHeading({ title, action }: { title: string; action?: Reac
   );
 }
 
-function createUiStyles(colors: ThemeColors) {
+function createUiStyles(
+  colors: ThemeColors,
+  gutter: number,
+  device: "phone" | "tablet" | "desktop",
+) {
   return StyleSheet.create({
   page: {
     flexGrow: 1,
     width: "100%",
     maxWidth: 960,
     alignSelf: "center",
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 36,
+    paddingHorizontal: gutter,
+    paddingTop: device === "phone" ? 20 : 28,
+    paddingBottom: device === "phone" ? 36 : 44,
     gap: 18,
   },
   fieldLabel: { color: colors.ink, fontSize: 13, fontWeight: "600", marginBottom: 7 },
@@ -209,7 +214,11 @@ function createUiStyles(colors: ThemeColors) {
 
 export function useUiStyles() {
   const { colors } = useTheme();
-  return useMemo(() => createUiStyles(colors), [colors]);
+  const { gutter, device } = useLayout();
+  return useMemo(
+    () => createUiStyles(colors, gutter, device),
+    [colors, device, gutter],
+  );
 }
 
 function createStyles(colors: ThemeColors, mode: ThemeMode) {

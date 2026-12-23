@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AccessibilityInfo, ActivityIndicator, Animated, AppState, Easing, Pressable,
-  RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions,
+  ActivityIndicator, AppState, Pressable,
+  RefreshControl, ScrollView, StyleSheet, Text, View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -20,7 +20,6 @@ interface DashboardAccount { id: string; platform: Platform; displayName: string
 const isCount = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const platformList = ["Instagram", "Facebook", "LinkedIn", "Threads"];
-const accountPlatforms = ["Facebook", "Instagram", "LinkedIn", "Threads"] as const;
 const statusList = ["draft", "scheduled", "publishing", "published", "failed"];
 const parsePlatform = (v: unknown): Platform | null => (platformList.includes(v as string) ? (v as Platform) : null);
 const parseStatus = (v: unknown): DashboardPost["status"] | null => (statusList.includes(v as string) ? (v as DashboardPost["status"]) : null);
@@ -86,107 +85,6 @@ function parseFirstName(payload: unknown) {
 }
 
 const postTone = { draft: "neutral", scheduled: "primary", publishing: "info", published: "success", failed: "danger" } as const;
-
-function HeroPlatformGraphic({ styles }: { styles: ReturnType<typeof createStyles> }) {
-  const { width } = useWindowDimensions();
-  const compact = width < 400;
-  const platformSize = compact ? 44 : 48;
-  const floatValues = useMemo(
-    () => accountPlatforms.map(() => new Animated.Value(0)),
-    [],
-  );
-  const [reduceMotion, setReduceMotion] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    const subscription = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReduceMotion,
-    );
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (active) setReduceMotion(enabled);
-      })
-      .catch((error: unknown) => {
-        console.warn("Could not read the reduced-motion setting.", error);
-      });
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (reduceMotion) return;
-    const motions = floatValues.map((value, index) => {
-      const duration = 2100 + index * 170;
-      return Animated.loop(
-        Animated.sequence([
-          Animated.delay(index * 180),
-          Animated.timing(value, {
-            toValue: 1,
-            duration,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-          Animated.timing(value, {
-            toValue: 0,
-            duration,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-        ]),
-      );
-    });
-    motions.forEach((motion) => motion.start());
-    return () => {
-      motions.forEach((motion) => motion.stop());
-      floatValues.forEach((value) => value.setValue(0));
-    };
-  }, [floatValues, reduceMotion]);
-
-  return (
-    <View pointerEvents="none" accessible={false} style={styles.heroMotionGraphic}>
-      <View style={[styles.heroPlatformRow, compact && styles.heroPlatformRowCompact]}>
-        {accountPlatforms.map((platform, index) => {
-          return (
-            <Animated.View
-              key={platform}
-              style={[
-              styles.heroPlatformNode,
-              compact && styles.heroPlatformNodeCompact,
-                {
-                  transform: [
-                    {
-                      translateX: floatValues[index].interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [-3, 3],
-                      }),
-                    },
-                    {
-                      translateY: floatValues[index].interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [2, -2],
-                      }),
-                    },
-                    {
-                      rotate: floatValues[index].interpolate({
-                        inputRange: [0, 1],
-                        outputRange: ["0deg", index % 2 === 0 ? "10deg" : "-10deg"],
-                      }),
-                    },
-                  ],
-                },
-              ]}
-            >
-              <PlatformLogo platform={platform} size={platformSize} />
-            </Animated.View>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
 
 export default function DashboardScreen({
   profileId, onCreatePost, onManageAccounts, onViewPosts,
@@ -271,16 +169,29 @@ export default function DashboardScreen({
       <Container>
         <LinearGradient
           colors={[
-            "rgba(73,50,162,0.94)",
-            "rgba(92,63,197,0.88)",
-            "rgba(128,105,211,0.72)",
-            "rgba(246,244,251,0.38)",
+            "rgba(61,42,128,0.96)",
+            "rgba(97,78,172,0.92)",
+            "rgba(126,110,194,0.84)",
           ]}
-          locations={[0, 0.46, 0.84, 1]}
-          start={{ x: 0, y: 1 }}
-          end={{ x: 1, y: 0 }}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
           style={styles.hero}
         >
+          <LinearGradient
+            pointerEvents="none"
+            colors={[
+              "rgba(255,255,255,0.22)",
+              "rgba(255,255,255,0.03)",
+              "rgba(229,222,255,0.13)",
+            ]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.heroGlassSheen}
+          />
+          <View pointerEvents="none" style={styles.heroOrbitOuter} />
+          <View pointerEvents="none" style={styles.heroOrbitInner} />
+          <View pointerEvents="none" style={styles.heroAccentDot} />
+          <View pointerEvents="none" style={styles.heroGlassHighlight} />
           <View style={styles.heroCopy}>
             <View style={styles.heroEyebrowRow}>
               <View style={styles.heroEyebrowDot} />
@@ -290,32 +201,28 @@ export default function DashboardScreen({
               {greetingText}{firstName ? "," : ""}
             </Text>
             {firstName ? (
-              <View style={styles.heroNameRow}>
-                <Text numberOfLines={1} style={styles.heroName}>{firstName}</Text>
-                <HeroPlatformGraphic styles={styles} />
-              </View>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.heroName,
+                  width < 350 && { fontSize: 24, lineHeight: 28 },
+                ]}
+              >
+                {firstName}
+              </Text>
             ) : null}
-            <Text style={styles.heroDetail}>Your next post starts here.</Text>
+            <Text style={styles.heroDetail}>
+              Your social presence, all in one place.
+            </Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onCreatePost}
-            style={({ pressed }) => [
-              styles.heroButtonPressable,
-              pressed && styles.heroButtonPressed,
-            ]}
-          >
-            <LinearGradient
-              colors={["#FFFFFF", "#F5F1FF"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.heroButton}
-            >
-              <Ionicons name="add" size={19} color={colors.primaryDark} />
-              <Text style={styles.heroButtonText}>Create a post</Text>
-              <Ionicons name="arrow-forward" size={16} color={colors.primaryDark} />
-            </LinearGradient>
-          </Pressable>
+          <View style={styles.heroFooter}>
+            <View style={styles.heroFooterDivider} />
+            <Text style={styles.heroFooterText}>PLAN</Text>
+            <View style={styles.heroFooterDot} />
+            <Text style={styles.heroFooterText}>PUBLISH</Text>
+            <View style={styles.heroFooterDot} />
+            <Text style={styles.heroFooterText}>GROW</Text>
+          </View>
         </LinearGradient>
 
         {error ? (
@@ -346,8 +253,23 @@ export default function DashboardScreen({
                   ]}
                 >
                   <Text style={styles.metricValue}>{c.value}</Text>
-                  <Text numberOfLines={1} style={styles.metricLabel}>{c.label}</Text>
-                  <Text numberOfLines={1} style={[styles.metricCaption, { color: c.tint }]}>
+                  <Text
+                    numberOfLines={width < 360 ? 2 : 1}
+                    style={[
+                      styles.metricLabel,
+                      width < 360 && { fontSize: 10 },
+                    ]}
+                  >
+                    {c.label}
+                  </Text>
+                  <Text
+                    numberOfLines={width < 360 ? 2 : 1}
+                    style={[
+                      styles.metricCaption,
+                      width < 360 && { fontSize: 8, lineHeight: 11 },
+                      { color: c.tint },
+                    ]}
+                  >
                     {index === 0
                       ? "Published to channels"
                       : index === 1
@@ -472,12 +394,13 @@ function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
   hero: {
     position: "relative",
-    minHeight: 208,
+    minHeight: 176,
     borderRadius: 27,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.58)",
+    borderColor: "rgba(255,255,255,0.72)",
     padding: 18,
-    gap: 15,
+    justifyContent: "space-between",
+    gap: 14,
     overflow: "hidden",
     shadowColor: "#5543AA",
     shadowOpacity: 0.16,
@@ -485,16 +408,55 @@ function createStyles(colors: ThemeColors) {
     shadowOffset: { width: 0, height: 8 },
     elevation: 4,
   },
-  heroCopy: { width: "100%", gap: 4, zIndex: 1 },
-  heroNameRow: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-    minWidth: 0,
-    marginTop: -2,
+  heroGlassSheen: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 27,
   },
+  heroOrbitOuter: {
+    position: "absolute",
+    top: -72,
+    right: -48,
+    width: 220,
+    height: 220,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.24)",
+    borderRadius: 110,
+    backgroundColor: "rgba(255,255,255,0.07)",
+  },
+  heroOrbitInner: {
+    position: "absolute",
+    top: -30,
+    right: -6,
+    width: 136,
+    height: 136,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.2)",
+    borderRadius: 68,
+    backgroundColor: "rgba(255,255,255,0.05)",
+  },
+  heroGlassHighlight: {
+    position: "absolute",
+    top: 1,
+    left: 26,
+    right: 26,
+    height: 1,
+    borderRadius: 1,
+    backgroundColor: "rgba(255,255,255,0.42)",
+  },
+  heroAccentDot: {
+    position: "absolute",
+    top: 70,
+    right: 62,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#D8C8FF",
+  },
+  heroCopy: { width: "100%", gap: 4, zIndex: 1 },
   heroEyebrowRow: { flexDirection: "row", alignItems: "center", gap: 7 },
   heroEyebrowDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#D8C8FF" },
   heroEyebrow: { color: "#E8E0FF", fontSize: 10, fontWeight: "700", letterSpacing: 1.1 },
@@ -507,49 +469,35 @@ function createStyles(colors: ThemeColors) {
     fontWeight: "800",
     letterSpacing: -0.5,
   },
-  heroDetail: { color: "rgba(255,255,255,0.84)", fontSize: 12, lineHeight: 17, maxWidth: 220 },
-  heroButtonPressable: {
-    alignSelf: "flex-start",
-    borderRadius: 16,
-    shadowColor: "#26145F",
-    shadowOpacity: 0.24,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 4,
+  heroDetail: {
+    color: "rgba(255,255,255,0.84)",
+    fontSize: 12,
+    lineHeight: 17,
+    maxWidth: 240,
+  },
+  heroFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
     zIndex: 1,
   },
-  heroButton: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.8)",
-    borderRadius: 16,
-    paddingHorizontal: 17,
+  heroFooterDivider: {
+    width: 1,
+    height: 12,
+    backgroundColor: "rgba(255,255,255,0.4)",
   },
-  heroButtonPressed: { opacity: 0.88, transform: [{ scale: 0.985 }] },
-  heroButtonText: { color: colors.primaryDark, fontSize: 14, fontWeight: "700" },
-  heroMotionGraphic: {
-    flexShrink: 1,
-    minWidth: 0,
-    alignItems: "center",
-    justifyContent: "center",
+  heroFooterText: {
+    color: "rgba(255,255,255,0.78)",
+    fontSize: 8,
+    fontWeight: "800",
+    letterSpacing: 1,
   },
-  heroPlatformRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+  heroFooterDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: "#D8C8FF",
   },
-  heroPlatformRowCompact: { gap: 4 },
-  heroPlatformNode: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroPlatformNodeCompact: { width: 40, height: 40 },
   loading: { minHeight: 140, alignItems: "center", justifyContent: "center", gap: 10 },
   loadingText: { color: colors.mutedStrong, fontSize: 13 },
   statsGrid: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
