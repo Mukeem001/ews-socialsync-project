@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, LockKeyhole, Unlink } from "lucide-react";
+import { ArrowUpRight, LoaderCircle, LockKeyhole, Unlink } from "lucide-react";
 import PlatformLogo, { type SocialPlatform } from "./platform-logo";
 import { fetchForSelectedClient } from "../lib/client-profile-api";
 
@@ -46,16 +46,37 @@ const backendUrl =
 const platforms: readonly {
   name: SocialPlatform;
   background: string;
+  brandShadow: string;
   oauth: boolean;
 }[] = [
-  { name: "Facebook", background: "bg-blue-50", oauth: true },
+  {
+    name: "Facebook",
+    background: "bg-blue-50",
+    brandShadow:
+      "hover:shadow-[0_8px_24px_rgba(24,119,242,0.22)] focus-within:shadow-[0_8px_24px_rgba(24,119,242,0.28)]",
+    oauth: true,
+  },
   {
     name: "Instagram",
     background: "bg-gradient-to-br from-amber-50 via-pink-50 to-violet-50",
+    brandShadow:
+      "hover:shadow-[0_8px_24px_rgba(225,48,108,0.22)] focus-within:shadow-[0_8px_24px_rgba(225,48,108,0.28)]",
     oauth: true,
   },
-  { name: "Threads", background: "bg-gray-100", oauth: true },
-  { name: "LinkedIn", background: "bg-sky-50", oauth: false },
+  {
+    name: "Threads",
+    background: "bg-gray-100",
+    brandShadow:
+      "hover:shadow-[0_8px_24px_rgba(20,20,20,0.18)] focus-within:shadow-[0_8px_24px_rgba(20,20,20,0.24)]",
+    oauth: true,
+  },
+  {
+    name: "LinkedIn",
+    background: "bg-sky-50",
+    brandShadow:
+      "hover:shadow-[0_8px_24px_rgba(10,102,194,0.22)] focus-within:shadow-[0_8px_24px_rgba(10,102,194,0.28)]",
+    oauth: false,
+  },
 ];
 
 function isSocialPlatform(value: unknown): value is SocialPlatform {
@@ -645,19 +666,22 @@ export default function SocialAccountCards() {
   }
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5 xl:col-span-2">
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h2 className="font-semibold">Social accounts</h2>
-          <p className="mt-1 text-xs text-gray-400">
-            Connect your real platform accounts
+    <section className="rounded-2xl border border-[#E6E3EF] bg-white p-4 shadow-[0_12px_34px_-28px_rgba(45,34,94,0.4)] sm:p-5 xl:col-span-2 max-sm:p-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 max-sm:mb-3 max-sm:flex-nowrap max-sm:items-start max-sm:gap-2">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-bold tracking-tight text-[#19172A]">
+            Social accounts
+          </h2>
+          <p className="mt-1 text-xs text-[#77748A] max-sm:leading-4">
+            Manage the platforms connected to your workspace
           </p>
         </div>
         <Link
           href="/social-accounts"
-          className="text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold text-[#4B2FD6] transition hover:bg-[#F4F1FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6547F5] max-sm:px-1.5 max-sm:py-1.5 max-sm:text-[11px]"
         >
           View all
+          <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
       </div>
 
@@ -717,8 +741,8 @@ export default function SocialAccountCards() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        {platforms.map(({ name, background, oauth }) => {
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 max-sm:gap-2">
+        {platforms.map(({ name, background, brandShadow, oauth }) => {
           const platformAccounts = accounts.filter(
             (account) => account.platform === name,
           );
@@ -728,50 +752,62 @@ export default function SocialAccountCards() {
           const busy = connectingPlatform === name;
 
           return (
-            <div
-              key={name}
-              className="min-w-0 rounded-lg border border-gray-100 p-3 transition hover:border-indigo-200 hover:bg-gray-50"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
+            <div key={name} className="min-w-0">
+              <div
+                className={`group relative flex min-h-40 min-w-0 flex-col items-center rounded-xl border border-[#ECEAF3] bg-gradient-to-br from-white to-[#FBFAFF] p-3 text-center transition duration-200 hover:-translate-y-0.5 hover:border-[#C9BFFF] focus-within:-translate-y-0.5 ${brandShadow} sm:p-3.5 max-sm:min-h-0 max-sm:p-2`}
+              >
+                <div className="flex w-full items-center justify-center">
                   <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${background}`}
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${background} shadow-sm ring-1 ring-black/[0.03] max-sm:h-8 max-sm:w-8`}
                   >
-                    <PlatformLogo platform={name} size={23} />
+                    <PlatformLogo platform={name} size={22} />
                   </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-semibold">{name}</h3>
-                    {loadState === "loading" ? (
-                      <p className="text-xs text-gray-400">Loading accounts…</p>
-                    ) : connectedAccounts.length > 0 ? (
-                      <p className="text-xs text-gray-500">
-                        {connectedAccounts.length} connected
-                      </p>
-                    ) : (
-                      <p className="text-xs text-gray-400">
-                        {platformAccounts.some(
+                  {connectedAccounts.length > 0 && (
+                    <span className="absolute right-2 top-2 rounded-full border border-emerald-100 bg-emerald-50 px-2 py-1 text-[9px] font-semibold text-emerald-700">
+                      Active
+                    </span>
+                  )}
+                </div>
+                <div className="mt-3 min-w-0 text-center max-sm:mt-2">
+                  <h3 className="truncate text-sm font-bold text-[#252238] max-sm:text-xs">
+                    {name}
+                  </h3>
+                  {loadState === "loading" ? (
+                    <p className="mt-0.5 text-xs text-[#9692A5] max-sm:truncate max-sm:text-[10px]">
+                      Checking connection…
+                    </p>
+                  ) : connectedAccounts.length > 0 ? (
+                    <p className="mt-0.5 text-xs font-medium text-[#477A68] max-sm:truncate max-sm:text-[10px]">
+                      {connectedAccounts.length} connected
+                    </p>
+                  ) : (
+                    <p
+                      className={`mt-0.5 text-xs max-sm:truncate max-sm:text-[10px] ${
+                        platformAccounts.some(
                           (account) => account.status !== "connected",
                         )
-                          ? "Reconnect required"
-                          : oauth
-                            ? "Not connected"
-                            : "Available soon"}
-                      </p>
-                    )}
-                  </div>
+                          ? "font-medium text-amber-700"
+                          : "text-[#9692A5]"
+                      }`}
+                    >
+                      {platformAccounts.some(
+                        (account) => account.status !== "connected",
+                      )
+                        ? "Reconnect required"
+                        : oauth
+                          ? "Not connected"
+                          : "Available soon"}
+                    </p>
+                  )}
                 </div>
-
-                {connectedAccounts.length > 0 ? (
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className="rounded-full bg-green-50 px-2 py-1 text-[10px] font-semibold text-green-700">
-                      Connected
-                    </span>
-                    {isSupportedPlatform(name) && (
+                <div className="mt-auto pt-3 max-sm:pt-2">
+                  {connectedAccounts.length > 0 ? (
+                    isSupportedPlatform(name) && (
                       <button
                         type="button"
                         disabled={busy || connectingPlatform !== null}
                         onClick={() => void connectAccount(name)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 px-2.5 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-lg border border-[#E6E1F5] bg-white px-2 text-[11px] font-semibold text-[#4B2FD6] shadow-sm transition hover:border-[#C9BFFF] hover:bg-[#F7F5FF] disabled:cursor-not-allowed disabled:opacity-50 max-sm:h-8 max-sm:px-1.5 max-sm:text-[10px]"
                       >
                         {busy && (
                           <LoaderCircle
@@ -786,51 +822,51 @@ export default function SocialAccountCards() {
                             ? "Add / refresh"
                             : "Reconnect"}
                       </button>
-                    )}
-                  </div>
-                ) : loadState === "unauthenticated" && oauth ? (
-                  <Link
-                    href="/login?next=%2Fdashboard"
-                    className="shrink-0 rounded-lg border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50"
-                  >
-                    Sign in
-                  </Link>
-                ) : oauth && isSupportedPlatform(name) ? (
-                  <button
-                    type="button"
-                    disabled={
-                      busy ||
-                      connectingPlatform !== null ||
-                      loadState === "loading" ||
-                      loadState === "error"
-                    }
-                    onClick={() => void connectAccount(name)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {busy && (
-                      <LoaderCircle
-                        size={13}
-                        className="animate-spin"
-                        aria-hidden="true"
-                      />
-                    )}
-                    {busy
-                      ? "Connecting"
-                      : platformAccounts.some(
-                            (account) => account.status !== "connected",
-                          )
-                        ? "Reconnect"
-                        : "Connect"}
-                  </button>
-                ) : (
-                  <span className="shrink-0 rounded-full bg-gray-100 px-2 py-1 text-[10px] font-semibold text-gray-500">
-                    Soon
-                  </span>
-                )}
+                    )
+                  ) : loadState === "unauthenticated" && oauth ? (
+                    <Link
+                      href="/login?next=%2Fdashboard"
+                      className="inline-flex h-9 w-full items-center justify-center rounded-lg border border-[#DAD3F2] bg-white px-2 text-xs font-semibold text-[#4B2FD6] shadow-sm transition hover:bg-[#F7F5FF] max-sm:h-8 max-sm:px-1.5 max-sm:text-[10px]"
+                    >
+                      Sign in
+                    </Link>
+                  ) : oauth && isSupportedPlatform(name) ? (
+                    <button
+                      type="button"
+                      disabled={
+                        busy ||
+                        connectingPlatform !== null ||
+                        loadState === "loading" ||
+                        loadState === "error"
+                      }
+                      onClick={() => void connectAccount(name)}
+                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#6547F5] px-2 text-xs font-semibold text-white shadow-sm shadow-indigo-200 transition hover:bg-[#5535E0] disabled:cursor-not-allowed disabled:opacity-50 max-sm:h-8 max-sm:px-1.5 max-sm:text-[10px]"
+                    >
+                      {busy && (
+                        <LoaderCircle
+                          size={13}
+                          className="animate-spin"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {busy
+                        ? "Connecting"
+                        : platformAccounts.some(
+                              (account) => account.status !== "connected",
+                            )
+                          ? "Reconnect"
+                          : "Connect"}
+                    </button>
+                  ) : (
+                    <span className="inline-flex h-9 w-full items-center justify-center rounded-lg border border-[#E8E6EF] bg-white px-2 text-[10px] font-semibold text-[#858096] max-sm:h-8 max-sm:px-1.5">
+                      Available soon
+                    </span>
+                  )}
+                </div>
               </div>
 
               {platformAccounts.length > 0 && (
-                <div className="mt-3 space-y-1.5 border-t border-gray-100 pt-2">
+                <div className="mt-2 space-y-1.5 rounded-xl border border-[#ECEAF3] bg-white p-2.5">
                   {platformAccounts.map((account) => {
                     const accountLabel =
                       account.platform === "Instagram" ||
@@ -843,7 +879,7 @@ export default function SocialAccountCards() {
                     return (
                       <div
                         key={account.id}
-                        className="flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1"
+                        className="flex min-w-0 items-center gap-2 rounded-lg px-1 py-1"
                       >
                         <PlatformLogo
                           platform={account.platform}

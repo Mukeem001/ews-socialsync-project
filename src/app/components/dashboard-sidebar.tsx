@@ -30,7 +30,7 @@ export const dashboardNavigation = [
 ];
 
 const sidebarNavigation = dashboardNavigation.filter(
-  (item) => item.href !== "/ai-studio" && item.href !== "/calendar",
+  (item) => item.href !== "/ai-studio",
 );
 const workspaceNavigation = sidebarNavigation.filter(
   (item) => item.href !== "/settings" && item.href !== "/support",
@@ -163,7 +163,7 @@ export default function DashboardSidebar({
         </div>
       </aside>
 
-      <details className="fixed left-5 top-4 z-50 lg:hidden">
+      <details className="fixed left-4 top-3 z-50 lg:hidden">
         <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 shadow-sm transition hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
           <Menu size={19} aria-hidden="true" />
           <span className="sr-only">Open navigation menu</span>

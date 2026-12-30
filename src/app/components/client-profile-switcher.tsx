@@ -152,14 +152,14 @@ export default function ClientProfileSwitcher() {
   );
 
   return (
-    <div className="relative z-[70] w-fit max-w-[8rem] sm:max-w-[15rem]">
+    <div className="relative z-[70] w-fit max-w-[8rem] sm:max-w-[15rem] max-sm:max-w-none">
       <button
         type="button"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         onClick={() => setIsOpen((open) => !open)}
         aria-label={`Switch profile. Current profile: ${activeProfile?.name ?? "Your account"}`}
-        className={`flex w-full items-center gap-2 rounded-xl border px-2 py-1.5 text-left transition ${
+        className={`flex w-full items-center gap-2 rounded-xl border px-2 py-1.5 text-left transition max-sm:gap-1.5 max-sm:border-slate-200 max-sm:bg-slate-50 ${
           isOpen
             ? "border-slate-200 bg-slate-50"
             : "border-transparent hover:border-slate-200 hover:bg-slate-50"
@@ -172,7 +172,7 @@ export default function ClientProfileSwitcher() {
             <UserRound size={16} />
           )}
         </span>
-        <span className="min-w-0 flex-1 text-left">
+        <span className="min-w-0 flex-1 text-left max-sm:hidden">
           <span className="block truncate text-xs font-semibold text-slate-900 sm:text-sm">
             {activeProfile?.name ?? "Your account"}
           </span>

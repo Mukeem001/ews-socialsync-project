@@ -13,8 +13,8 @@ export default function DashboardTopbar({
   actions,
 }: DashboardTopbarProps) {
   return (
-    <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-gray-200 bg-white/95 px-5 backdrop-blur md:px-8">
-      <div className="min-w-0 pl-12 lg:pl-0">
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-gray-200 bg-white/95 px-3 backdrop-blur sm:h-[76px] sm:px-5 md:px-8">
+      <div className="min-w-0 pl-12 lg:pl-0 max-sm:flex-none sm:flex-1">
         {title && (
           <>
             <h1 className="truncate text-lg font-bold">{title}</h1>
@@ -27,10 +27,10 @@ export default function DashboardTopbar({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-3">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         {actions}
-        <ClientProfileSwitcher />
       </div>
+      <ClientProfileSwitcher />
     </header>
   );
 }
